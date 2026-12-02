@@ -45,17 +45,6 @@ export interface AppConfig {
   humanActorChosen?: boolean;
 }
 
-/**
- * The built-in demo dataset, surfaced as an always-available pseudo-project.
- * It has no filesystem path; the store resolver maps it to the in-memory store.
- */
-export const DEMO_PROJECT = {
-  id: "demo",
-  name: "Demo",
-  path: null,
-} as const;
-export type DemoProject = typeof DEMO_PROJECT;
-
 export class ConfigError extends Error {
   code: string;
   constructor(message: string, code: string) {
@@ -175,7 +164,7 @@ function slug(s: string): string {
 function makeId(absPath: string, taken: Set<string>): string {
   const base = slug(path.basename(absPath));
   let id = base;
-  while (taken.has(id) || id === DEMO_PROJECT.id) {
+  while (taken.has(id)) {
     id = `${base}-${Math.random().toString(36).slice(2, 6)}`;
   }
   return id;
@@ -201,7 +190,7 @@ function sanitizeProjects(input: unknown): ProjectEntry[] {
     if (!it || typeof it !== "object") continue;
     const e = it as Record<string, unknown>;
     if (typeof e.id !== "string" || typeof e.path !== "string") continue;
-    if (e.id === DEMO_PROJECT.id || seen.has(e.id)) continue;
+    if (seen.has(e.id)) continue;
     seen.add(e.id);
     out.push({
       id: e.id,
@@ -220,7 +209,7 @@ let cached: AppConfig | null = null;
 
 /**
  * Persist the config, preserving any unknown keys already on disk (e.g. the
- * legacy `repoPath`/`demo` fields) so older app versions can still read them.
+ * legacy `repoPath` field) so older app versions can still read them.
  */
 function persist(cfg: AppConfig): void {
   cached = cfg;
@@ -243,9 +232,7 @@ export function getConfig(): AppConfig {
   if (cached) return cached;
   const d = defaults();
 
-  let onDisk:
-    | (Partial<AppConfig> & { repoPath?: string; demo?: boolean })
-    | null = null;
+  let onDisk: (Partial<AppConfig> & { repoPath?: string }) | null = null;
   try {
     onDisk = JSON.parse(fs.readFileSync(configFile(), "utf8"));
   } catch {
@@ -336,8 +323,7 @@ export function listProjects(): ProjectEntry[] {
   return getConfig().projects;
 }
 
-export function getProject(id: string): ProjectEntry | DemoProject | undefined {
-  if (id === DEMO_PROJECT.id) return DEMO_PROJECT;
+export function getProject(id: string): ProjectEntry | undefined {
   return getConfig().projects.find((p) => p.id === id);
 }
 

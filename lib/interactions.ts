@@ -107,9 +107,8 @@ function mapFieldChange(ev: RawInteraction, title: string, origin: Origin): Acti
 /**
  * Build a newest-first activity feed. Status/priority transitions come from
  * interactions.jsonl; creations and comments come from the beads themselves
- * (the log does not record them). When there are no interaction events (e.g.
- * the demo project), status changes are synthesized from bead timestamps so the
- * feed is not empty.
+ * (the log does not record them). When there are no interaction events, status
+ * changes are synthesized from bead timestamps so the feed is not empty.
  */
 export function buildActivity(
   beads: Bead[],

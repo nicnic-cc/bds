@@ -43,7 +43,7 @@ function defaultProjectsDir(): string {
 }
 
 function readConfig(): DoltSyncConfig | null {
-  // The host variable is the on/off switch: demo and dev runs leave it unset.
+  // The host variable is the on/off switch: local development leaves it unset.
   const hostEnv = process.env.SCOTTY_DOLT_HOST;
   if (hostEnv === undefined) return null;
   return {

@@ -2,7 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { getProject, DEMO_PROJECT, ConfigError } from "@/lib/config";
+import { getProject, ConfigError } from "@/lib/config";
 import { ok, fail } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -13,14 +13,8 @@ const MAX_BYTES = 15 * 1024 * 1024; // 15 MB per image
 
 /** Resolve a project's <repo>/.beads/attachments dir, or throw a typed error. */
 function attachmentsDir(projectId: string): string {
-  if (projectId === DEMO_PROJECT.id) {
-    throw new ConfigError(
-      "Attachments aren't available for the Demo project (it has no folder).",
-      "bd_unavailable",
-    );
-  }
   const project = getProject(projectId);
-  if (!project || project.path === null) {
+  if (!project) {
     throw new ConfigError(`Unknown project: ${projectId}`, "unknown_project");
   }
   return path.join(project.path, ".beads", "attachments");

@@ -9,15 +9,13 @@ import { beadsKey, activityKey } from "@/hooks/use-beads";
  * fast path; `useBeads`'s interval is just a fallback.
  *
  * Returns whether the stream is currently connected (for an optional "Live"
- * indicator). The demo project has no filesystem to watch, so it never connects.
+ * indicator).
  */
 export function useBeadsStream(projectId: string): { live: boolean } {
   const qc = useQueryClient();
   const [live, setLive] = React.useState(false);
 
   React.useEffect(() => {
-    if (projectId === "demo") return; // demo has no .beads to watch
-
     const es = new EventSource(
       `/api/p/${encodeURIComponent(projectId)}/beads/stream`,
     );

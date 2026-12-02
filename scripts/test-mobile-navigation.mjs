@@ -33,8 +33,39 @@ async function mobileCheck(width) {
   const context = await browser.newContext({ viewport: { width, height: 844 } });
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(`${width}px: ${error.message}`));
+  await page.route("**/api/p/demo/beads", (route) =>
+    route.fulfill({
+      json: {
+        beads: [],
+        meta: { kind: "bd", humanActor: "reviewer", humanAllowlist: ["reviewer"], pollIntervalMs: 300000 },
+      },
+    }),
+  );
+  await page.route("**/api/p/demo/doctor", (route) =>
+    route.fulfill({
+      json: {
+        kind: "bd",
+        ok: true,
+        version: "1.3.4",
+        repoPath: "/tmp/fixture",
+        message: "bd fixture",
+        project: { id: "demo", name: "demo", path: "/tmp/fixture" },
+        config: {
+          humanActor: "reviewer",
+          humanAllowlist: ["reviewer"],
+          pollIntervalMs: 300000,
+          archiveMode: "label",
+          archiveLabel: "archived",
+        },
+      },
+    }),
+  );
   try {
+    const firstLoad = page.waitForResponse(
+      (r) => r.url().includes("/api/p/demo/beads") && r.request().method() === "GET",
+    );
     await page.goto(`${base}/p/demo`, { waitUntil: "domcontentloaded" });
+    await firstLoad;
     const menu = page.locator('button[aria-label="Open navigation and project menu"]');
     await menu.waitFor();
     assert.equal(await menu.isVisible(), true, `${width}px Menu trigger must be visible`);
@@ -61,11 +92,18 @@ async function mobileCheck(width) {
 
     await menu.click();
     await page.getByRole("heading", { name: "Project and view navigation", exact: true }).waitFor();
-    const project = page.getByRole("button", { name: "Select project, current project Demo", exact: true });
+    const project = page.getByRole("button", { name: "Select project, current project demo", exact: true });
     await project.waitFor();
     await project.click();
-    await page.getByRole("menuitem", { name: "Demo", exact: true }).click();
-    await assertSheetClosed(page, `${width}px project selection`);
+    await page.getByRole("menuitem", { name: "All projects", exact: true }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await assertSheetClosed(page, `${width}px project selection`, { expectFocus: false });
+    const reloaded = page.waitForResponse(
+      (r) => r.url().includes("/api/p/demo/beads") && r.request().method() === "GET",
+    );
+    await page.goto(`${base}/p/demo`, { waitUntil: "domcontentloaded" });
+    await reloaded;
+    await menu.waitFor();
 
     await menu.click();
     await page.getByRole("button", { name: "List", exact: true }).click();
@@ -82,11 +120,6 @@ async function mobileCheck(width) {
     await menu.click();
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByText(/open the mobile Menu to switch projects/i).waitFor();
-    await menu.click();
-    await project.click();
-    await page.getByRole("menuitem", { name: "All projects", exact: true }).click();
-    await page.waitForURL((url) => url.pathname === "/");
-    await assertSheetClosed(page, `${width}px All projects navigation`, { expectFocus: false });
   } finally {
     await context.close();
   }

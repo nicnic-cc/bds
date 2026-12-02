@@ -41,7 +41,6 @@ function openIssue(kind: "bug" | "feature") {
 export function Sidebar({
   view,
   onView,
-  kind,
   projectId,
   live,
   mobile = false,
@@ -49,7 +48,6 @@ export function Sidebar({
 }: {
   view: View;
   onView: (v: View) => void;
-  kind?: "bd" | "demo";
   projectId: string;
   live?: boolean;
   /** Render the same navigation inside the mobile Sheet. */
@@ -89,7 +87,7 @@ export function Sidebar({
         </div>
       </div>
 
-      <ProjectSwitcher projectId={projectId} kind={kind} live={live} onNavigate={onProjectNavigate} />
+      <ProjectSwitcher projectId={projectId} live={live} onNavigate={onProjectNavigate} />
 
 
       <nav className="flex flex-col gap-[2px]">

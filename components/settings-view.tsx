@@ -125,15 +125,13 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
     if (!save.isPending) save.mutate();
   };
 
-  const isDemo = data.kind === "demo";
-
   return (
     <div className="mx-auto flex max-w-[620px] flex-col gap-[18px]">
       <Card title="Project">
         <div className="flex flex-col gap-[6px]">
           <span className="text-[12px] text-[var(--text-2)]">{data.project?.name ?? "—"}</span>
           <span className="break-all font-mono text-[12px] text-[var(--text-3)]">
-            {isDemo ? "built-in sample data (no path)" : data.repoPath}
+            {data.repoPath}
           </span>
         </div>
         <div className="flex items-center gap-2 text-[12px] text-[var(--text-2)]">
@@ -142,11 +140,7 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
             size={14}
             style={{ color: data.ok ? "#22c55e" : "#ef4444" }}
           />
-          <span>
-            {isDemo
-              ? "Demo mode — in-memory sample data. Add a real project to manage live beads."
-              : `${data.message}${data.version ? ` · ${data.version}` : ""}`}
-          </span>
+          <span>{`${data.message}${data.version ? ` · ${data.version}` : ""}`}</span>
         </div>
         <div className="text-[11.5px] text-[var(--text-3)]">
           Use the project menu on desktop or open the mobile Menu to switch projects.

@@ -217,7 +217,6 @@ function DrawerBody({
   const { index, beads, humanAllowlist, meta, projectId, pushDetail, openCreate, readOnly } =
     useApp();
   const actor = meta?.humanActor ?? "you";
-  const isDemo = meta?.kind === "demo";
   const archiveLabel = meta?.archiveLabel ?? ARCHIVED_LABEL;
 
   const update = useUpdateBead();
@@ -293,8 +292,6 @@ function DrawerBody({
   const drop = useImageDrop({
     projectId,
     beadId: bead.id,
-    disabled: isDemo,
-    disabledMessage: "Attachments aren't available for the Demo project.",
     textareaRef: descRef,
     value: descDraft,
     onChange: setDescDraft,
@@ -643,7 +640,7 @@ function DrawerBody({
                 {progress.done}/{progress.total} done
               </span>
             )}
-            {editing && !readOnly && !isDemo && !previewEdit && (
+            {editing && !readOnly && !previewEdit && (
               <span className="font-normal normal-case tracking-normal text-[var(--text-3)]">
                 · drop or paste images
               </span>
@@ -709,7 +706,7 @@ function DrawerBody({
               </div>
               )}
               <div className="mt-2 flex items-center gap-2">
-                {!isDemo && !previewEdit && (
+                {!previewEdit && (
                   <>
                     <input
                       ref={fileRef}

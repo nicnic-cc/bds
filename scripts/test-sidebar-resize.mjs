@@ -22,6 +22,15 @@ try {
     await page.mouse.up();
   };
 
+  await page.route('**/api/p/demo/beads', (route) =>
+    route.fulfill({
+      json: {
+        beads: [],
+        meta: { kind: 'bd', humanActor: 'reviewer', humanAllowlist: ['reviewer'], pollIntervalMs: 300000 },
+      },
+    }),
+  );
+  await page.route('**/api/p/demo/activity', (route) => route.fulfill({ json: { items: [] } }));
   await page.goto(`${base}/p/demo`);
   await handle.waitFor();
   assert.equal(await width(), 228, 'default width');

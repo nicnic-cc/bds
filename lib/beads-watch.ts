@@ -2,7 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { EventEmitter } from "node:events";
-import { getProject, DEMO_PROJECT } from "./config";
+import { getProject } from "./config";
 
 /**
  * Per-project filesystem watcher registry.
@@ -43,9 +43,8 @@ const registry = new Map<string, Entry>();
 
 /** Resolve the `.beads` directory to watch for a project, or null if N/A. */
 function beadsDirFor(projectId: string): string | null {
-  if (projectId === DEMO_PROJECT.id) return null;
   const project = getProject(projectId);
-  if (!project || project.path === null) return null;
+  if (!project) return null;
   const dir = path.join(project.path, ".beads");
   return fs.existsSync(dir) ? dir : null;
 }
@@ -81,7 +80,7 @@ function startWatcher(entry: Entry) {
 /**
  * Subscribe to change events for a project's `.beads` directory.
  * Returns an unsubscribe function. When the project has no watchable `.beads`
- * directory (demo, missing path, not yet initialized), this is a no-op and the
+ * directory (missing path, not yet initialized), this is a no-op and the
  * client falls back to interval polling.
  */
 export function subscribeBeadsChange(

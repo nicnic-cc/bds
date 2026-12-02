@@ -1,17 +1,13 @@
 import "server-only";
 import type { Bead, CreateInput, UpdateInput, DepType } from "./schema";
-import { getProject, touchProject, DEMO_PROJECT, ConfigError } from "./config";
+import { getProject, touchProject, ConfigError } from "./config";
 import { createBdStore, isBdAvailable } from "./bd";
-import { demoStore } from "./demo-store";
 
 /**
- * Storage abstraction. Two implementations:
- *  - BdStore  → shells out to the `bd` CLI (source of truth).
- *  - DemoStore → in-memory, seeded from the design export, so the app runs and
- *    is demoable even where bd isn't installed.
+ * Storage abstraction over the `bd` CLI (the source of truth).
  */
 export interface DoctorInfo {
-  kind: "bd" | "demo";
+  kind: "bd";
   ok: boolean;
   version?: string;
   repoPath: string;
@@ -19,7 +15,7 @@ export interface DoctorInfo {
 }
 
 export interface BeadsStore {
-  kind: "bd" | "demo";
+  kind: "bd";
   list(): Promise<Bead[]>;
   get(id: string): Promise<Bead | null>;
   create(input: CreateInput, actor: string): Promise<Bead>;
@@ -40,17 +36,15 @@ export interface BeadsStore {
   doctor(): Promise<DoctorInfo>;
 }
 
-// One store per project id. Demo always maps to the shared in-memory store.
+// One store per project id.
 const stores = new Map<string, BeadsStore>();
 
 export async function getStore(projectId: string): Promise<BeadsStore> {
-  if (projectId === DEMO_PROJECT.id) return demoStore;
-
   const cached = stores.get(projectId);
   if (cached) return cached;
 
   const project = getProject(projectId);
-  if (!project || project.path === null) {
+  if (!project) {
     throw new ConfigError(`Unknown project: ${projectId}`, "unknown_project");
   }
   if (!(await isBdAvailable(project.path))) {

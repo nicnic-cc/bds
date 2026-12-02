@@ -1,7 +1,7 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { getProject, DEMO_PROJECT, ConfigError } from "@/lib/config";
+import { getProject, ConfigError } from "@/lib/config";
 import { fail } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -22,11 +22,8 @@ const MIME: Record<string, string> = {
 export async function GET(_req: Request, { params }: Ctx) {
   try {
     const { projectId, path: segments } = await params;
-    if (projectId === DEMO_PROJECT.id) {
-      return new Response("Not found", { status: 404 });
-    }
     const project = getProject(projectId);
-    if (!project || project.path === null) {
+    if (!project) {
       throw new ConfigError(`Unknown project: ${projectId}`, "unknown_project");
     }
 

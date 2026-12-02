@@ -109,7 +109,6 @@ function CreateForm({
   const create = useCreateBead();
   const qc = useQueryClient();
   const actor = meta?.humanActor ?? "you";
-  const isDemo = meta?.kind === "demo";
 
   const [form, setForm] = React.useState<FormState>({
     type: presetType ?? "task",
@@ -166,8 +165,6 @@ function CreateForm({
   const drop = useImageDrop({
     projectId,
     beadId: draftId,
-    disabled: isDemo,
-    disabledMessage: "Attachments aren't available for the Demo project.",
     textareaRef: taRef,
     value: form.description,
     onChange: (v) => set("description", v),
@@ -321,9 +318,7 @@ function CreateForm({
         <label className="flex flex-col gap-[6px]">
           <span className={labelClass}>
             Description{" "}
-            {!isDemo && (
-              <span className="font-normal text-[var(--text-3)]">· drop or paste images</span>
-            )}
+            <span className="font-normal text-[var(--text-3)]">· drop or paste images</span>
           </span>
           <div
             className="relative"
@@ -340,11 +335,7 @@ function CreateForm({
               value={form.description}
               onChange={(e) => set("description", e.target.value)}
               onPaste={drop.onPaste}
-              placeholder={
-                isDemo
-                  ? "Optional details, acceptance criteria…"
-                  : "Optional details, acceptance criteria… drag and drop screenshots and images here too!"
-              }
+              placeholder="Optional details, acceptance criteria… drag and drop screenshots and images here too!"
             />
             {drop.uploading && (
               <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--text-3)]">
@@ -352,25 +343,23 @@ function CreateForm({
               </span>
             )}
           </div>
-          {!isDemo && (
-            <div>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={drop.pickFiles}
-              />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-[6px] rounded-[8px] border border-border bg-[var(--surface-2)] px-[10px] py-[6px] text-[12px] font-medium text-[var(--text-2)] hover:bg-[var(--surface-3)]"
-              >
-                <Icon name="image" size={14} /> Attach image
-              </button>
-            </div>
-          )}
+          <div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={drop.pickFiles}
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="inline-flex items-center gap-[6px] rounded-[8px] border border-border bg-[var(--surface-2)] px-[10px] py-[6px] text-[12px] font-medium text-[var(--text-2)] hover:bg-[var(--surface-3)]"
+            >
+              <Icon name="image" size={14} /> Attach image
+            </button>
+          </div>
           {hasImageRef(form.description) && (
             <DescriptionContent
               text={form.description}

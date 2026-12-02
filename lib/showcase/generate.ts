@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { getStore } from "../store";
-import { getProject, listProjects, getConfig, DEMO_PROJECT } from "../config";
+import { getProject, listProjects, getConfig } from "../config";
 import { beadOrigin } from "../attribution";
 import { statusLabel, typeLabel, prioLabel, fmtDate, relTime } from "../beads-view";
 import { readInteractions } from "../interactions";
@@ -56,9 +56,9 @@ const safeSlug = (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, "-");
 
 /** Where the built site lives. Real projects keep it in .beads (gitignored). */
 function outputBase(opts: ShowcaseOptions): string {
-  if (opts.scope === "project" && opts.projectId !== DEMO_PROJECT.id) {
+  if (opts.scope === "project") {
     const p = getProject(opts.projectId);
-    if (p && p.path) return path.join(p.path, ".beads", "showcase");
+    if (p) return path.join(p.path, ".beads", "showcase");
   }
   return path.join(os.tmpdir(), `bmus-showcase-${safeSlug(opts.projectId)}-${opts.scope}`);
 }
@@ -104,7 +104,7 @@ function buildGameData(opts: ShowcaseOptions, beads: Bead[], allow: string[]) {
   let events: ReturnType<typeof readInteractions> = [];
   if (opts.scope === "project") {
     const p = getProject(opts.projectId);
-    const repoPath = p && "path" in p ? p.path : null;
+    const repoPath = p?.path ?? null;
     if (repoPath) events = readInteractions(repoPath);
   }
   const g = computeGamification(beads, events, allow, getConfig().humanActor, Date.now());

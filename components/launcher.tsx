@@ -3,7 +3,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Trash2, FlaskConical, FolderGit2, Loader2 } from "lucide-react";
+import { Plus, Trash2, FolderGit2, Loader2 } from "lucide-react";
 import { Icon } from "@/components/icons";
 import { useTheme } from "@/components/theme-provider";
 import { useProjects } from "@/hooks/use-projects";
@@ -16,8 +16,6 @@ export function Launcher() {
   const { mode, toggle } = useTheme();
 
   const projects = data?.projects ?? [];
-  const demo = projects.find((p) => p.id === "demo");
-  const real = projects.filter((p) => p.id !== "demo");
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-background text-foreground">
@@ -64,11 +62,10 @@ export function Launcher() {
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-[14px]">
-            {demo && <DemoCard />}
-            {real.map((p) => (
+            {projects.map((p) => (
               <ProjectCard key={p.id} project={p} />
             ))}
-            {real.length === 0 && (
+            {projects.length === 0 && (
               <button
                 onClick={() => setAddOpen(true)}
                 className="flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-[13px] border border-dashed border-[var(--border-strong)] p-5 text-[var(--text-3)] hover:border-[var(--brand)] hover:text-[var(--brand)]"
@@ -105,26 +102,6 @@ function CardShell({
     >
       {children}
     </div>
-  );
-}
-
-function DemoCard() {
-  const router = useRouter();
-  return (
-    <CardShell onClick={() => router.push("/p/demo")}>
-      <div className="flex items-center gap-[10px]">
-        <div className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-[#d9770618] text-[#d97706]">
-          <FlaskConical size={16} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-[620]">Demo</div>
-          <div className="text-[11px] text-[var(--text-3)]">built-in</div>
-        </div>
-      </div>
-      <div className="text-[12px] text-[var(--text-3)]">
-        Seeded sample data — explore every view without bd installed.
-      </div>
-    </CardShell>
   );
 }
 
@@ -169,7 +146,7 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
           <Trash2 size={14} />
         </button>
       </div>
-      <div className="truncate font-mono text-[11px] text-[var(--text-3)]" dir="rtl" title={project.path ?? ""}>
+      <div className="truncate font-mono text-[11px] text-[var(--text-3)]" dir="rtl" title={project.path}>
         {project.path}
       </div>
     </CardShell>

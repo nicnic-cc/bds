@@ -1,26 +1,24 @@
 import fs from "node:fs";
 import path from "node:path";
-import { listProjects, addProject, DEMO_PROJECT } from "@/lib/config";
-import type { ProjectEntry, DemoProject } from "@/lib/config";
+import { listProjects, addProject } from "@/lib/config";
+import type { ProjectEntry } from "@/lib/config";
 import { ok, fail } from "@/lib/api";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
-function annotate(p: ProjectEntry | DemoProject) {
+function annotate(p: ProjectEntry) {
   let hasBeads = true;
-  if (p.path !== null) {
-    try {
-      hasBeads = fs.existsSync(path.join(p.path, ".beads"));
-    } catch {
-      hasBeads = false;
-    }
+  try {
+    hasBeads = fs.existsSync(path.join(p.path, ".beads"));
+  } catch {
+    hasBeads = false;
   }
   return { ...p, hasBeads };
 }
 
 export async function GET() {
-  const projects = [DEMO_PROJECT, ...listProjects()].map(annotate);
+  const projects = listProjects().map(annotate);
   return ok({ projects });
 }
 

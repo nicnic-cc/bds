@@ -2,7 +2,7 @@ import type { Bead, CreateInput, UpdateInput, DepType } from "./schema";
 import type { UpdateStatus, UpdateResult, UpdateChannel, UpdateTarget } from "./update-types";
 
 export interface Meta {
-  kind: "bd" | "demo";
+  kind: "bd";
   humanActor: string;
   humanAllowlist: string[];
   pollIntervalMs: number;
@@ -78,7 +78,7 @@ export interface GamificationData {
 export interface ProjectInfo {
   id: string;
   name: string;
-  path: string | null;
+  path: string;
   addedAt?: string;
   lastOpened?: string;
   hasBeads: boolean;
@@ -88,12 +88,12 @@ export interface ProjectsResponse {
 }
 
 export interface DoctorResponse {
-  kind: "bd" | "demo";
+  kind: "bd";
   ok: boolean;
   version?: string;
   repoPath: string;
   message: string;
-  project: { id: string; name: string; path: string | null } | null;
+  project: { id: string; name: string; path: string } | null;
   config: {
     humanActor: string;
     humanAllowlist: string[];

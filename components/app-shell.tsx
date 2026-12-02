@@ -240,7 +240,6 @@ export function AppShell({ projectId }: { projectId: string }) {
                 mobile
                 view={view}
                 onView={setMobileView}
-                kind={data?.meta?.kind}
                 projectId={projectId}
                 live={live}
                 onProjectNavigate={() => setMobileNavOpen(false)}
@@ -255,7 +254,6 @@ export function AppShell({ projectId }: { projectId: string }) {
         <Sidebar
           view={view}
           onView={setView}
-          kind={data?.meta?.kind}
           projectId={projectId}
           live={live}
         />

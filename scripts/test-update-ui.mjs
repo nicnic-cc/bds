@@ -13,6 +13,9 @@ try {
   return route.fulfill({json:{channel,currentVersion:'0.1.0',latestVersion:'0.2.0',releaseUrl:'https://github.com/brendan-appstart/bead-me-up-scotty/releases/tag/v0.2.0',updateAvailable:true,canUpdate:!manual,manualReason:manual?'This installation needs a manual update. Follow the release instructions.':undefined,isGitRepo:!manual,supervised:false,behind:3,localSha:'abc1234',remoteSha:sha,target:manual?undefined:{channel,sha,tag:channel==='stable'?'v0.2.0':undefined}}});
  });
  await page.route('**/api/update/run',route=>{requests.push(route.request().postDataJSON());return route.fulfill({json:{ok:true,steps:[{name:'Build app',ok:true,output:''}],restarting:false,fromSha:'abc1234',toSha:sha}});});
+ await page.route('**/api/p/demo/beads',route=>route.fulfill({json:{beads:[],meta:{kind:'bd',humanActor:'reviewer',humanAllowlist:['reviewer'],pollIntervalMs:300000}}}));
+ await page.route('**/api/p/demo/activity',route=>route.fulfill({json:{items:[]}}));
+ await page.route('**/api/p/demo/doctor',route=>route.fulfill({json:{kind:'bd',ok:true,version:'1.3.4',repoPath:'/tmp/fixture',message:'bd fixture',project:{id:'demo',name:'demo',path:'/tmp/fixture'},config:{humanActor:'reviewer',humanAllowlist:['reviewer'],pollIntervalMs:300000,archiveMode:'label',archiveLabel:'archived'}}}));
  await page.goto(base+'/p/demo');
  const badge=page.getByRole('button',{name:'Version 0.2.0 available',exact:true});
  await badge.waitFor({timeout:5000});await badge.click();

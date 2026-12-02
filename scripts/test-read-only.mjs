@@ -12,6 +12,55 @@ try {
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  const bead = {
+    id: "fixture-1",
+    title: "Read-only fixture bead",
+    status: "open",
+    issue_type: "task",
+    priority: 2,
+    assignee: "",
+    created_by: "reviewer",
+    description: "",
+    notes: "",
+    design: "",
+    acceptance_criteria: "",
+    created_at: "2026-09-01T00:00:00Z",
+    updated_at: "2026-09-02T00:00:00Z",
+    closed_at: null,
+    close_reason: null,
+    labels: [],
+    dependencies: [],
+    comments: [],
+    parent: null,
+  };
+  await page.route("**/api/p/demo/beads", (route) =>
+    route.fulfill({
+      json: {
+        beads: [bead],
+        meta: { kind: "bd", humanActor: "reviewer", humanAllowlist: ["reviewer"], pollIntervalMs: 300000 },
+      },
+    }),
+  );
+  await page.route("**/api/p/demo/activity", (route) => route.fulfill({ json: { items: [] } }));
+  await page.route("**/api/p/demo/doctor", (route) =>
+    route.fulfill({
+      json: {
+        kind: "bd",
+        ok: true,
+        version: "1.3.4",
+        repoPath: "/tmp/fixture",
+        message: "bd fixture",
+        project: { id: "demo", name: "demo", path: "/tmp/fixture" },
+        config: {
+          humanActor: "reviewer",
+          humanAllowlist: ["reviewer"],
+          pollIntervalMs: 300000,
+          archiveMode: "label",
+          archiveLabel: "archived",
+        },
+      },
+    }),
+  );
   const mode = await context.request.get(`${base}/api/viewer-mode`);
   assert.equal(mode.status(), 200, "Browser-session mode API must exist");
   assert.equal((await mode.json()).readOnly, true);
@@ -63,7 +112,11 @@ try {
   await sibling.getByRole("button", { name: "Read Only Mode", exact: true }).waitFor({ state: "detached" });
   const cookie = (await context.cookies()).find((c) => c.name === "scotty-viewer-mode");
   assert.equal(cookie.expires, -1, "Editing preference must use a session cookie");
-  assert.equal((await write(context)).status(), 201);
+  // The fixture id has no server project, so the write reaches the store and
+  // fails there. A 403 here would mean the proxy still blocks this browser.
+  const unlocked = await write(context);
+  assert.notEqual(unlocked.status(), 403, "Unlocked browser must pass the read-only proxy");
+  assert.equal((await unlocked.json()).code, "unknown_project");
   assert.equal((await write(other)).status(), 403, "Other browser sessions must remain read-only");
   await page.reload();
   await page.getByRole("button", { name: "New", exact: true }).waitFor();
@@ -78,7 +131,7 @@ try {
   await page.unroute("**/comments");
   let releaseSave;
   const saveGate = new Promise((resolve) => { releaseSave = resolve; });
-  await page.route("**/comments", async (route) => { await saveGate; await route.continue(); });
+  await page.route("**/comments", async (route) => { await saveGate; await route.fulfill({ json: bead }); });
   await draft.fill("First message");
   const saving = page.waitForRequest((r) => r.url().endsWith("/comments"));
   const saved = page.waitForResponse((r) => r.url().endsWith("/comments"));

@@ -308,22 +308,17 @@ function PaletteBody({
 
         {page === "projects" && (
           <Command.Group heading="Switch project">
-            <Item icon="logo" value="project demo" onSelect={() => run(() => router.push("/p/demo"))}>
-              Demo{projectId === "demo" ? " · current" : ""}
-            </Item>
-            {projects
-              .filter((p) => p.id !== "demo")
-              .map((p) => (
-                <Item
-                  key={p.id}
-                  icon="logo"
-                  value={`project ${p.name} ${p.id}`}
-                  onSelect={() => run(() => router.push(`/p/${p.id}`))}
-                >
-                  {p.name}
-                  {p.id === projectId ? " · current" : ""}
-                </Item>
-              ))}
+            {projects.map((p) => (
+              <Item
+                key={p.id}
+                icon="logo"
+                value={`project ${p.name} ${p.id}`}
+                onSelect={() => run(() => router.push(`/p/${p.id}`))}
+              >
+                {p.name}
+                {p.id === projectId ? " · current" : ""}
+              </Item>
+            ))}
           </Command.Group>
         )}
 

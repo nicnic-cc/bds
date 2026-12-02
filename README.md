@@ -156,7 +156,7 @@ See [v0.2.0 release notes](docs/releases/v0.2.0.md) for the first versioned rele
 
 **Prerequisites:** Node 20+ and npm. For live mode you also need the
 [`bd`](https://github.com/gastownhall/beads) binary on your `PATH` and a `.beads`
-repo (`bd init`). No `bd`? The app falls back to demo mode automatically.
+repo (`bd init`). Without `bd`, the app still starts and asks you to add a project.
 
 ```bash
 npm install
@@ -166,9 +166,6 @@ npm run dev            # http://localhost:3000
 - **With real data:** run from (or point Settings at) a directory containing a
   `.beads` repo, with `bd` on your `PATH`. Override the repo with
   `BEADS_REPO=/path/to/project` and the binary with `BD_BIN=/path/to/bd`.
-- **Demo mode:** if `bd` isn't installed (or you set `BEADS_DEMO=1`), the app runs
-  against an in-memory dataset seeded from the design export — so you can explore
-  every feature without beads. The sidebar shows which mode is active.
 
 Set the human actor / allowlist, repo path, and theme in **Settings** (stored
 under your OS config dir, not in beads).
@@ -330,8 +327,7 @@ app/                  # pages + API route handlers (the only server entry points
   api/doctor, config  # bd preflight + local config
 lib/
   bd.ts               # the ONLY bd CLI bridge (execFile, JSON envelope, write mutex)
-  demo-store.ts       # in-memory fallback seeded from the export
-  store.ts            # picks bd vs demo
+  store.ts            # storage abstraction over the bd CLI
   schema.ts           # Zod schemas + types (bd data model)
   beads-view.ts       # pure view-model helpers (status/priority colors, blocked, epic progress)
   attribution.ts      # human-vs-agent origin
@@ -404,7 +400,7 @@ Verify the capture and privacy rules with `node scripts/test-telemetry.mjs`
 and a fake network transport; they do not send production events.
 
 For the Settings browser checks, start an isolated server with
-`XDG_CONFIG_HOME=/tmp/scotty-usage-test POSTHOG_KEY='' BEADS_DEMO=1 SCOTTY_READ_ONLY=1 npm run start -- --port 3197`,
+`XDG_CONFIG_HOME=/tmp/scotty-usage-test POSTHOG_KEY='' SCOTTY_READ_ONLY=1 npm run start -- --port 3197`,
 then run `SCOTTY_TEST_URL=http://localhost:3197 node scripts/test-telemetry-ui.mjs`.
 The test refuses to run against an installation configured to send events.
 
