@@ -11,6 +11,7 @@
  * swallow exactly those and let every other error crash as usual.
  */
 import { closeAllSseStreams } from "./lib/sse-registry";
+import { startDoltSync } from "./lib/dolt-sync";
 
 /**
  * `next start` drains in-flight requests on SIGINT/SIGTERM before exiting, and
@@ -50,3 +51,6 @@ process.on("unhandledRejection", (reason) => {
   }
   throw reason;
 });
+
+// No-op unless SCOTTY_DOLT_HOST is set.
+startDoltSync();
