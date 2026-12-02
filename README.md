@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>🛸 Bead Me Up, Scotty</h1>
+<h1>🛸 bds</h1>
 
 <p>
   <b>The free, open-source visual UI for <a href="https://github.com/gastownhall/beads">Beads</a></b> — Steve Yegge's
@@ -13,7 +13,7 @@
     <td>
       <p><strong>✨ A rich, interactive workspace for Beads</strong></p>
       <p><strong>Create beads, edit their details, drag them between columns, and change their status directly in the UI.</strong> Organize subtasks, connect dependencies, and steer the work alongside your AI agents — with changes written back to Beads.</p>
-      <p>This is why Scotty was built: to give humans a visual way to <strong>work with beads</strong>, beyond simply viewing them.</p>
+      <p>This is why bds was built: to give humans a visual way to <strong>work with beads</strong>, beyond simply viewing them.</p>
     </td>
   </tr>
 </table>
@@ -26,7 +26,7 @@
 </p>
 
 <a href="https://youtu.be/0zpg_FRX-wE" title="Watch the 2-minute demo">
-  <img src=".github/screens/board.png" alt="Bead Me Up, Scotty — click to watch the demo" width="860">
+  <img src=".github/screens/board.png" alt="bds — click to watch the demo" width="860">
 </a>
 
 <p><b>▶️ <a href="https://youtu.be/0zpg_FRX-wE">Watch the 2-minute demo</a></b></p>
@@ -195,19 +195,19 @@ session cookie preserves it through reloads; browser session restoration may
 also restore that cookie. Other browser sessions are unaffected. Settings lets
 you enable it again after dismissing the banner.
 
-Set `SCOTTY_READ_ONLY=1` (or `true`) when launching Scotty to make read-only the
+Set `SCOTTY_READ_ONLY=1` (or `true`) when launching bds to make read-only the
 default for new browser sessions. A browser can explicitly override that default
 from the banner. This is a local viewing preference, not a permissions system.
 Project write requests are rejected by the server while the requesting browser
 is read-only; application settings remain available.
 
-### Opening Scotty by a hostname
+### Opening bds by a hostname
 
-Scotty only answers browsers that address it as `localhost` (or `*.localhost`)
+bds only answers browsers that address it as `localhost` (or `*.localhost`)
 or by an IP address such as `127.0.0.1` or `192.168.1.20`. Requests that arrive
 under any other hostname, and writes sent from another website, are refused.
 This stops web pages you visit from changing your beads or reading them through
-DNS rebinding. If you reach Scotty through a LAN name (`mybox.local`) or a
+DNS rebinding. If you reach bds through a LAN name (`mybox.local`) or a
 reverse proxy domain, allow it explicitly:
 
 ```bash
@@ -216,10 +216,10 @@ SCOTTY_ALLOWED_HOSTS=mybox.local,tracker.example.com scotty
 
 `SCOTTY_ALLOWED_HOSTS=*` accepts any hostname. That turns off the DNS-rebinding
 protection, so only use it when something else (a reverse proxy, a private
-network) decides who can reach Scotty. Writes sent from other websites are
+network) decides who can reach bds. Writes sent from other websites are
 still refused even with `*`; to accept writes from a proxy's address, list
 that name explicitly. Each refusal explains which setting would allow it, both
-in the browser and once in the terminal running Scotty.
+in the browser and once in the terminal running bds.
 
 Scripts and tools that call the API at `localhost` or an IP address are
 unaffected; only browser requests carry the `Origin` header that the
@@ -272,7 +272,7 @@ Container limitations:
   override with `--build-arg BD_VERSION=<version>` to match your host.
 - Opening the container as `http://localhost:3000` or by IP works as-is; to use
   a hostname, pass `-e SCOTTY_ALLOWED_HOSTS=<name>` (see
-  [Opening Scotty by a hostname](#opening-scotty-by-a-hostname)).
+  [Opening bds by a hostname](#opening-bds-by-a-hostname)).
 
 ## Install globally
 
@@ -352,7 +352,7 @@ Please report vulnerabilities privately, not in a public issue. See
 
 ### Basic usage statistics
 
-Scotty ships with a public, ingestion-only PostHog project token and reports one
+bds ships with a public, ingestion-only PostHog project token and reports one
 `app_active` event per UTC day while the UI is used. **Fresh installations are
 enabled and configured by default; no `.env` setup is needed.** Cloning or
 installing alone does not send an event; opening the app does.
@@ -375,7 +375,7 @@ daily event records, attempt reservations, and acknowledgements live in
 could remain stuck after a crash. Existing opt-outs and daily reservations
 remain honored after an update.
 
-Scotty sends only the random installation/event IDs, app version, timestamp,
+bds sends only the random installation/event IDs, app version, timestamp,
 and PostHog flags that disable person profiles and GeoIP enrichment. No browser analytics SDK is
 loaded; no automatic page/click capture or session recording is enabled. Bead
 content, project names/paths, user names, emails, URLs, and browser headers are
@@ -406,7 +406,7 @@ The test refuses to run against an installation configured to send events.
 
 ## A small usage signal, and a thank you
 
-When PostHog reporting is configured, Scotty sends a small signal that the app
+When PostHog reporting is configured, bds sends a small signal that the app
 was used, at most once a day. It helps us get a rough sense of how many
 installations are active and whether people keep coming back.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Global launcher for Bead Me Up, Scotty.
+ * Global launcher for bds.
  *
  * Installed as `scotty` / `bead-me-up-scotty`. Starts the Next.js production
  * server (from this package's own prebuilt .next) on a free port, waits until
@@ -29,7 +29,7 @@ const require = createRequire(import.meta.url);
 
 function printHelp() {
   console.log(`
-Bead Me Up, Scotty — local web UI for the beads (bd) tracker.
+bds — local web UI for the beads (bd) tracker.
 
 Usage:
   scotty [options]
@@ -296,7 +296,7 @@ async function main() {
   // Canonicalize through the URL parser — throws on anything that isn't a
   // well-formed http origin, so no raw user input reaches openBrowser().
   const fullUrl = new URL(target, `http://${host}:${port}`).href;
-  console.log(`\n  Bead Me Up, Scotty → ${fullUrl}\n  (Ctrl+C to stop)\n`);
+  console.log(`\n  bds → ${fullUrl}\n  (Ctrl+C to stop)\n`);
   if (opts.open) openBrowser(fullUrl);
 }
 
