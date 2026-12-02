@@ -119,7 +119,7 @@ function buildGameData(opts: ShowcaseOptions, beads: Bead[], allow: string[]) {
   };
 }
 
-function viewModel(beads: Bead[], allow: string[]) {
+function viewModel(beads: Bead[], allow: string[], archiveLabel: string) {
   return beads
     .map((b) => ({
       id: b.id,
@@ -136,7 +136,7 @@ function viewModel(beads: Bead[], allow: string[]) {
       updated: b.updated_at || b.created_at || "",
       updatedLabel: relTime(b.updated_at || b.created_at),
       closedLabel: b.closed_at ? fmtDate(b.closed_at) : "",
-      labels: (b.labels ?? []).filter((l) => l !== "archived"),
+      labels: (b.labels ?? []).filter((l) => l !== archiveLabel),
     }))
     .sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
 }
@@ -151,10 +151,10 @@ function publishBody(b: Bead): string {
 }
 
 export async function buildShowcase(opts: ShowcaseOptions): Promise<ShowcaseResult> {
-  const beads = (await gatherBeads(opts)).filter((b) => !(b.labels ?? []).includes("archived"));
-  const allow = getConfig().humanAllowlist;
+  const { humanAllowlist: allow, archiveLabel } = getConfig();
+  const beads = (await gatherBeads(opts)).filter((b) => !(b.labels ?? []).includes(archiveLabel));
   const stats = computeStats(beads, allow);
-  const cards = viewModel(beads, allow);
+  const cards = viewModel(beads, allow, archiveLabel);
   const gamification = opts.gamification ? buildGameData(opts, beads, allow) : null;
   // Delivery Report dashboard injected at the top of the published home page.
   // Best-effort: a failure here must not break the whole publish.

@@ -65,9 +65,8 @@ const fieldLabel = "text-[11px] font-[550] uppercase tracking-[.03em] text-[var(
 const detailContentClass =
   "rounded-[10px] border border-border bg-[var(--surface-2)] p-[12px_13px] text-[13.5px] leading-[1.55] text-[var(--text-2)] [text-wrap:pretty]";
 /**
- * `archived` is load-bearing state, not decoration: the board and list use it to
- * hide beads (board.tsx / list-view.tsx) and the archive button writes it. The
- * label editor keeps it out of the user's reach so a bead can't be silently
+ * Default archive label. The archive action writes the configured label; this
+ * fallback keeps that state out of the label editor so a bead can't be silently
  * un-archived by deleting a chip that looks cosmetic.
  */
 const ARCHIVED_LABEL = "archived";
@@ -219,6 +218,7 @@ function DrawerBody({
     useApp();
   const actor = meta?.humanActor ?? "you";
   const isDemo = meta?.kind === "demo";
+  const archiveLabel = meta?.archiveLabel ?? ARCHIVED_LABEL;
 
   const update = useUpdateBead();
   const setStatus = useSetStatus();
@@ -405,9 +405,9 @@ function DrawerBody({
   // `archived` is state (see LabelsField), not a tag, so it never appears.
   const labelSuggestions = React.useMemo(() => {
     const s = new Set<string>();
-    for (const b of beads) for (const l of b.labels ?? []) if (l !== ARCHIVED_LABEL) s.add(l);
+    for (const b of beads) for (const l of b.labels ?? []) if (l !== archiveLabel) s.add(l);
     return [...s].sort();
-  }, [beads]);
+  }, [beads, archiveLabel]);
 
   return (
     <>
@@ -437,8 +437,19 @@ function DrawerBody({
             <Icon name="pencil" size={15} />
           </IconBtn>
         )}
-        {!readOnly && (
-          <IconBtn title="Archive (close + label)" onClick={() => archive.mutate(bead.id)}>
+        {!readOnly && bead.status !== "closed" && (
+          <IconBtn
+            title="Close bead"
+            onClick={() => setStatus.mutate({ id: bead.id, status: "closed" })}
+          >
+            <Icon name="check" size={15} />
+          </IconBtn>
+        )}
+        {!readOnly && meta?.archiveMode !== "off" && (
+          <IconBtn
+            title={`Archive (close + ${archiveLabel})`}
+            onClick={() => archive.mutate(bead.id)}
+          >
             <Icon name="archive" size={15} />
           </IconBtn>
         )}
@@ -1113,8 +1124,8 @@ function Section({ children }: { children: React.ReactNode }) {
 
 /**
  * Add/remove labels on a bead. Every mutation sends the FULL desired set (the
- * update path is replace-all), and `archived` — if present — is always carried
- * through untouched so editing labels can never un-archive a bead.
+ * update path is replace-all), and the archive label — if present — is always
+ * carried through untouched so editing labels can never un-archive a bead.
  */
 function LabelsField({
   bead,
@@ -1125,23 +1136,24 @@ function LabelsField({
   suggestions: string[];
   onChange: (labels: string[]) => void;
 }) {
-  const { readOnly } = useApp();
+  const { readOnly, meta } = useApp();
   const [draft, setDraft] = React.useState("");
   const listId = `labels-${bead.id}`;
+  const archiveLabel = meta?.archiveLabel ?? ARCHIVED_LABEL;
   const all = bead.labels ?? [];
-  const isArchived = all.includes(ARCHIVED_LABEL);
-  const visible = all.filter((l) => l !== ARCHIVED_LABEL);
+  const isArchived = all.includes(archiveLabel);
+  const visible = all.filter((l) => l !== archiveLabel);
 
-  // Re-attach `archived` to whatever the user ended up with before sending.
+  // Re-attach the archive label to whatever the user ended up with before sending.
   const commitVisible = (next: string[]) =>
-    !readOnly && onChange(isArchived ? [...next, ARCHIVED_LABEL] : next);
+    !readOnly && onChange(isArchived ? [...next, archiveLabel] : next);
 
   const add = () => {
     if (readOnly) return;
     const v = draft.trim().replace(/,+$/, "").trim();
     setDraft("");
     // Ignore empties, duplicates, and any attempt to hand-type the archive flag.
-    if (!v || v === ARCHIVED_LABEL || visible.includes(v)) return;
+    if (!v || v === archiveLabel || visible.includes(v)) return;
     commitVisible([...visible, v]);
   };
 
@@ -1169,7 +1181,7 @@ function LabelsField({
             title="This bead is archived. Use the archive button in the header to change that."
           >
             <Icon name="archive" size={10} />
-            {ARCHIVED_LABEL}
+            {archiveLabel}
           </span>
         )}
         <input
@@ -1179,7 +1191,7 @@ function LabelsField({
             if (e.target.value.includes(",")) {
               const [head, ...rest] = e.target.value.split(",");
               const v = head.trim();
-              if (v && v !== ARCHIVED_LABEL && !visible.includes(v)) {
+              if (v && v !== archiveLabel && !visible.includes(v)) {
                 commitVisible([...visible, v]);
               }
               setDraft(rest.join(",").trim());

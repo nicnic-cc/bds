@@ -54,7 +54,7 @@ function rankOf(order: string[] | undefined, id: string): number {
 }
 
 export function ListView() {
-  const { beads, index, humanAllowlist, openDetail, openCreate, openEpic, loading, projectId, readOnly } =
+  const { beads, index, humanAllowlist, openDetail, openCreate, openEpic, loading, projectId, readOnly, meta } =
     useApp();
   const setStatus = useSetStatus();
   const { data: orderData } = useOrder(projectId);
@@ -65,7 +65,11 @@ export function ListView() {
     useUrlFilters();
   // Derived from ALL beads (not the filtered set) so selecting one label
   // doesn't make the remaining options vanish from the dropdown.
-  const labelOptions = React.useMemo(() => labelOptionsFrom(beads), [beads]);
+  const archiveLabel = meta?.archiveLabel ?? "archived";
+  const labelOptions = React.useMemo(
+    () => labelOptionsFrom(beads, archiveLabel),
+    [beads, archiveLabel],
+  );
   const assigneeOptions = React.useMemo(() => assigneeOptionsFrom(beads), [beads]);
   // One pass, not childrenOf() per row (that would be O(n^2)).
   const childCounts = React.useMemo(() => childrenCountMap(beads), [beads]);
@@ -87,7 +91,7 @@ export function ListView() {
     return beads
       .filter((b) => {
         if (b.issue_type === "epic") return false;
-        if (!showArchived && (b.labels ?? []).includes("archived")) return false;
+        if (!showArchived && (b.labels ?? []).includes(archiveLabel)) return false;
         return matchesFilters(b, filters, humanAllowlist);
       })
       .sort((a, b) => {
@@ -108,7 +112,7 @@ export function ListView() {
         if (ea !== eb) return ea - eb;
         return (b.updated_at ?? "").localeCompare(a.updated_at ?? "");
       });
-  }, [beads, filters, showArchived, humanAllowlist, colById, orders, index]);
+  }, [beads, filters, showArchived, humanAllowlist, colById, orders, index, archiveLabel]);
 
   // Per-column counts for the group headers. Derived from `rows` (not `beads`)
   // so the count always matches what is rendered beneath the header once the
@@ -253,13 +257,14 @@ function Row({
   childCount: number;
   humanAllowlist: string[];
 }) {
-  const { readOnly, selectedBeadId, selectBead } = useApp();
+  const { readOnly, selectedBeadId, selectBead, meta } = useApp();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: bead.id,
     disabled: readOnly,
   });
   const o = beadOrigin(bead, humanAllowlist);
-  const labels = (bead.labels ?? []).filter((l) => l !== "archived").slice(0, 2);
+  const archiveLabel = meta?.archiveLabel ?? "archived";
+  const labels = (bead.labels ?? []).filter((l) => l !== archiveLabel).slice(0, 2);
   const openFromKeyboard = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget) return;
     if (e.key === "Enter" || e.key === " ") {

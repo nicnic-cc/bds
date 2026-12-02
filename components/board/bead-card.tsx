@@ -78,11 +78,12 @@ export function BeadCardOverlay({ bead, childCount = 0 }: { bead: Bead; childCou
 }
 
 function BeadCardFace({ bead, childCount, preview = false }: { bead: Bead; childCount: number; preview?: boolean }) {
-  const { index, humanAllowlist } = useApp();
+  const { index, humanAllowlist, meta } = useApp();
   const o = beadOrigin(bead, humanAllowlist);
   const parent = parentOf(bead, index);
   const blocked = isBlocked(bead, index);
-  const visLabels = (bead.labels ?? []).filter((l) => l !== "archived").slice(0, 2);
+  const archiveLabel = meta?.archiveLabel ?? "archived";
+  const visLabels = (bead.labels ?? []).filter((l) => l !== archiveLabel).slice(0, 2);
   const depCount = (bead.dependencies ?? []).filter((d) => d.type !== "parent-child").length;
   const commentCount = (bead.comments ?? []).length;
   const checklist = checklistProgress(bead.description);

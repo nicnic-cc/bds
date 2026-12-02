@@ -231,7 +231,8 @@ function epicLayout(
 }
 
 export function GraphView() {
-  const { beads, openDetail, readOnly } = useApp();
+  const { beads, openDetail, readOnly, meta } = useApp();
+  const archiveLabel = meta?.archiveLabel ?? "archived";
   const [epicId, setEpicId] = React.useState("");
   const [liveOnly, setLiveOnly] = React.useState(false);
   const [spotlight, setSpotlight] = React.useState(false);
@@ -250,17 +251,17 @@ export function GraphView() {
       beads
         .filter(
           (bead) =>
-            bead.issue_type === "epic" && !(bead.labels ?? []).includes("archived"),
+            bead.issue_type === "epic" && !(bead.labels ?? []).includes(archiveLabel),
         )
         .sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id)),
-    [beads],
+    [beads, archiveLabel],
   );
   const effectiveEpicId = epics.some((epic) => epic.id === epicId) ? epicId : "";
 
   // Preserve the original archive exclusion; closed and unlinked work remains
   // visible by default. Epic scope adds only direct outside neighbors.
   const { nodes, edges, considered } = React.useMemo(() => {
-    const nonArchived = beads.filter((bead) => !(bead.labels ?? []).includes("archived"));
+    const nonArchived = beads.filter((bead) => !(bead.labels ?? []).includes(archiveLabel));
     if (effectiveEpicId) {
       const scope = buildEpicGraphScope(nonArchived, effectiveEpicId);
       const visible = liveOnly
@@ -273,7 +274,7 @@ export function GraphView() {
     }
     const visible = liveOnly ? liveGraphBeads(nonArchived) : nonArchived;
     return { ...layout(visible, activateNode), considered: nonArchived.length };
-  }, [beads, activateNode, effectiveEpicId, liveOnly]);
+  }, [beads, activateNode, effectiveEpicId, liveOnly, archiveLabel]);
   const hidden = Math.max(0, considered - nodes.length);
   const focus = React.useMemo(() => {
     if (!spotlight || !focusId || !nodes.some(n => n.id === focusId)) return null;

@@ -21,6 +21,8 @@ export async function GET(_req: Request, { params }: Ctx) {
         humanAllowlist: cfg.humanAllowlist,
         pollIntervalMs: cfg.pollIntervalMs,
         gamification: cfg.gamification,
+        archiveMode: cfg.archiveMode,
+        archiveLabel: cfg.archiveLabel,
         readOnly: isReadOnly(_req),
         lanePrefix: lanePrefix(),
       },

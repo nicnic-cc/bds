@@ -23,7 +23,6 @@ import type { Bead } from "@/lib/schema";
  * "show me this lane's now". Unset → no chips.
  */
 
-const ARCHIVED = "archived";
 const RECENT_LIMIT = 7;
 type FocusColumn = { id: string; title: string; hint: string; items: Bead[] };
 
@@ -72,14 +71,15 @@ function laneOf(b: Bead, prefix: string): string | null {
 export function FocusView() {
   const { beads, index, meta } = useApp();
   const prefix = meta?.lanePrefix ?? null;
+  const archiveLabel = meta?.archiveLabel ?? "archived";
   const [groupBy, setGroupBy] = React.useState<"none" | "assignee">("none");
   const [showRecent, setShowRecent] = React.useState(false);
   const [showAllRecent, setShowAllRecent] = React.useState(false);
   const [lane, setLane] = React.useState<string | null>(null); // null = all, "" = unlabeled
 
   const active = React.useMemo(
-    () => beads.filter((b) => !(b.labels ?? []).includes(ARCHIVED)),
-    [beads],
+    () => beads.filter((b) => !(b.labels ?? []).includes(archiveLabel)),
+    [beads, archiveLabel],
   );
 
   const lanes = React.useMemo(() => {

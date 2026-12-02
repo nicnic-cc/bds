@@ -34,6 +34,10 @@ export interface AppConfig {
   orders: Record<string, Record<string, string[]>>;
   /** Opt-in: show the gamification XP/level layer (off by default). */
   gamification: boolean;
+  /** Archive behaviour: tag closed beads with `archiveLabel`, or hide the action. */
+  archiveMode: "label" | "off";
+  /** Label that marks a closed bead as archived. */
+  archiveLabel: string;
   /**
    * True once the human actor was saved from Settings. Until then the actor
    * follows the computed default, even if an older version wrote it to disk.
@@ -136,6 +140,8 @@ function defaults(): AppConfig {
     projects: [],
     orders: {},
     gamification: false,
+    archiveMode: "label",
+    archiveLabel: "archived",
   };
 }
 
@@ -268,6 +274,11 @@ export function getConfig(): AppConfig {
         ? (onDisk.orders as Record<string, Record<string, string[]>>)
         : {},
     gamification: typeof onDisk?.gamification === "boolean" ? onDisk.gamification : d.gamification,
+    archiveMode: onDisk?.archiveMode === "off" ? "off" : d.archiveMode,
+    archiveLabel:
+      typeof onDisk?.archiveLabel === "string" && onDisk.archiveLabel.trim()
+        ? onDisk.archiveLabel.trim()
+        : d.archiveLabel,
     humanActorChosen: onDisk?.humanActorChosen === true,
   };
 
@@ -306,7 +317,12 @@ export function closeActor(assignee: string | null | undefined): string {
 
 /** Update global settings (actor / allowlist / poll). Project registry has its own mutators. */
 export function saveConfig(
-  patch: Partial<Pick<AppConfig, "humanActor" | "humanAllowlist" | "pollIntervalMs" | "gamification">>,
+  patch: Partial<
+    Pick<
+      AppConfig,
+      "humanActor" | "humanAllowlist" | "pollIntervalMs" | "gamification" | "archiveMode" | "archiveLabel"
+    >
+  >,
 ): AppConfig {
   const next = { ...getConfig(), ...patch };
   if (patch.humanActor !== undefined) next.humanActorChosen = true;

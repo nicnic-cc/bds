@@ -127,9 +127,12 @@ export const ARCHIVED_LABEL = "archived";
  * Callers pass ALL beads (not the filtered set) so selecting one label doesn't
  * make the other options vanish from the dropdown.
  */
-export function labelOptionsFrom(beads: Bead[]): { value: string; label: string }[] {
+export function labelOptionsFrom(
+  beads: Bead[],
+  archivedLabel: string = ARCHIVED_LABEL,
+): { value: string; label: string }[] {
   const s = new Set<string>();
-  for (const b of beads) for (const l of b.labels ?? []) if (l !== ARCHIVED_LABEL) s.add(l);
+  for (const b of beads) for (const l of b.labels ?? []) if (l !== archivedLabel) s.add(l);
   return [...s].sort().map((l) => ({ value: l, label: l }));
 }
 

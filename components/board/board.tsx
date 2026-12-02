@@ -44,7 +44,7 @@ const pointerFirstCollision: CollisionDetection = (args) => {
 };
 
 export function Board() {
-  const { beads, index, humanAllowlist, openCreate, loading, projectId, readOnly } = useApp();
+  const { beads, index, humanAllowlist, openCreate, loading, projectId, readOnly, meta } = useApp();
   const setStatus = useSetStatus();
   const { data: orderData } = useOrder(projectId);
   const setOrder = useSetOrder(projectId);
@@ -55,7 +55,11 @@ export function Board() {
   const { searchParams, updateUrl } = useUrlState();
   // Derived from ALL beads (not the filtered set) so selecting one label
   // doesn't make the remaining options vanish from the dropdown.
-  const labelOptions = React.useMemo(() => labelOptionsFrom(beads), [beads]);
+  const archiveLabel = meta?.archiveLabel ?? "archived";
+  const labelOptions = React.useMemo(
+    () => labelOptionsFrom(beads, archiveLabel),
+    [beads, archiveLabel],
+  );
   const assigneeOptions = React.useMemo(() => assigneeOptionsFrom(beads), [beads]);
   // One pass over all beads, not childrenOf() per card — that would be O(n^2)
   // on a large board.
@@ -89,10 +93,10 @@ export function Board() {
   const matchFilters = React.useCallback(
     (b: Bead) => {
       if (b.issue_type === "epic") return false;
-      if (!showArchived && (b.labels ?? []).includes("archived")) return false;
+      if (!showArchived && (b.labels ?? []).includes(archiveLabel)) return false;
       return matchesFilters(b, filters, humanAllowlist);
     },
-    [filters, showArchived, humanAllowlist],
+    [filters, showArchived, humanAllowlist, archiveLabel],
   );
 
   const visible = React.useMemo(() => beads.filter(matchFilters), [beads, matchFilters]);

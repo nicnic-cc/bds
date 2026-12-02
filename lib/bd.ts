@@ -12,6 +12,7 @@ import {
   type DepType,
 } from "./schema";
 import type { BeadsStore, DoctorInfo } from "./store";
+import { getConfig } from "./config";
 
 const pExecFile = promisify(execFile);
 const BD_BIN = process.env.BD_BIN || "bd";
@@ -294,8 +295,9 @@ export function createBdStore(repoPath: string): BeadsStore {
 
     archive(id, actor) {
       return serializeWrite(repoPath, async () => {
+        const { archiveLabel } = getConfig();
         await runBdRaw(["close", id], rw(actor));
-        await runBdRaw(["label", "add", id, "archived"], rw(actor));
+        await runBdRaw(["label", "add", id, archiveLabel], rw(actor));
         return show(id);
       });
     },

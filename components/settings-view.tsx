@@ -91,6 +91,8 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
   // accepted range (1–300s = 1000–300000ms) before saving; falls back to the
   // current value when the field is left blank or non-numeric.
   const [pollSec, setPollSec] = React.useState(String(Math.round(data.config.pollIntervalMs / 1000)));
+  const [archiveMode, setArchiveMode] = React.useState<"label" | "off">(data.config.archiveMode);
+  const [archiveLabel, setArchiveLabel] = React.useState(data.config.archiveLabel);
   const clampSec = (s: string) => {
     const n = Math.round(Number(s));
     return Number.isFinite(n) && n > 0
@@ -104,6 +106,8 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
         humanActor: actor,
         humanAllowlist: allowlist,
         pollIntervalMs: clampSec(pollSec) * 1000,
+        archiveMode,
+        archiveLabel: archiveLabel.trim() || "archived",
       }),
     onSuccess: () => {
       toast.success("Settings saved");
@@ -262,6 +266,54 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
             })}
           </div>
         </div>
+      </Card>
+
+      <Card title="Archiving">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-[13px]">Archive action</div>
+            <div className="text-[11.5px] text-[var(--text-3)]">
+              Archive closes a bead and tags it with a label. Turn off to hide the
+              Archive button in the bead drawer.
+            </div>
+          </div>
+          <div className="flex flex-shrink-0 gap-1 rounded-[9px] border border-border bg-[var(--surface-2)] p-1">
+            {([
+              { value: "label", label: "Close + label" },
+              { value: "off", label: "Off" },
+            ] as const).map((o) => {
+              const active = archiveMode === o.value;
+              return (
+                <button
+                  key={o.value}
+                  onClick={() => setArchiveMode(o.value)}
+                  className="rounded-[7px] px-[11px] py-[6px] text-[12px] font-[550] transition-colors"
+                  style={{
+                    background: active ? "var(--brand)" : "transparent",
+                    color: active ? "#fff" : "var(--text-2)",
+                  }}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {archiveMode === "label" && (
+          <label className="flex flex-col gap-[6px]">
+            <span className="text-[12px] text-[var(--text-2)]">Archive label</span>
+            <input
+              className={inputClass}
+              value={archiveLabel}
+              onChange={(e) => setArchiveLabel(e.target.value)}
+              onKeyDown={saveOnSubmitKey}
+              placeholder="archived"
+            />
+            <span className="text-[11.5px] text-[var(--text-3)]">
+              The board and list hide this label behind the archived toggle.
+            </span>
+          </label>
+        )}
       </Card>
 
       <BoardCard />

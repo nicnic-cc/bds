@@ -19,11 +19,13 @@ const labelChipClass =
   "flex-shrink-0 rounded-md border border-border bg-[var(--surface-2)] px-[6px] py-px font-mono text-[10.5px] text-[var(--text-3)]";
 
 /**
- * Label chips with a "+N" overflow indicator. `archived` is state, not a tag —
- * the Epics screen has no archived toggle at all, so it would be pure noise.
+ * Label chips with a "+N" overflow indicator. The archive label is state, not a
+ * tag — the Epics screen has no archived toggle, so it would be pure noise.
  */
 function LabelChips({ labels, max }: { labels: string[]; max: number }) {
-  const visible = labels.filter((l) => l !== "archived");
+  const { meta } = useApp();
+  const archiveLabel = meta?.archiveLabel ?? "archived";
+  const visible = labels.filter((l) => l !== archiveLabel);
   if (visible.length === 0) return null;
   const shown = visible.slice(0, max);
   const hidden = visible.slice(max);

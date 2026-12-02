@@ -17,6 +17,7 @@ const cardBase = "rounded-[12px] border bg-[var(--surface)] p-[14px_16px] text-l
 
 export function PublishView() {
   const { projectId, beads, meta, readOnly } = useApp();
+  const archiveLabel = meta?.archiveLabel ?? "archived";
   const [template, setTemplate] = React.useState<(typeof TEMPLATES)[number]["id"]>("manager");
   const [title, setTitle] = React.useState("Look at my productivity 😄");
   const [scope, setScope] = React.useState<"project" | "all">("project");
@@ -62,7 +63,7 @@ export function PublishView() {
     onError: (e) => toast.error((e as Error).message),
   });
 
-  const localCount = beads.filter((b) => !(b.labels ?? []).includes("archived")).length;
+  const localCount = beads.filter((b) => !(b.labels ?? []).includes(archiveLabel)).length;
 
   return (
     <div className="flex h-full min-h-0 flex-col">

@@ -2,6 +2,7 @@ import "server-only";
 import { beadSchema, type Bead, type CreateInput, type UpdateInput, type DepType, type Dependency } from "./schema";
 import type { BeadsStore, DoctorInfo } from "./store";
 import { demoBeads } from "./demo-data";
+import { getConfig } from "./config";
 
 /**
  * In-memory store backed by the demo dataset in `lib/demo-data.ts`. Used when bd
@@ -145,7 +146,8 @@ export const demoStore: BeadsStore = {
     const b = find(id);
     b.status = "closed";
     b.closed_at = nowIso();
-    if (!(b.labels ?? []).includes("archived")) b.labels = [...(b.labels ?? []), "archived"];
+    const { archiveLabel } = getConfig();
+    if (!(b.labels ?? []).includes(archiveLabel)) b.labels = [...(b.labels ?? []), archiveLabel];
     b.updated_at = nowIso();
     return { ...b };
   },

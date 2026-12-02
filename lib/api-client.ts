@@ -7,6 +7,8 @@ export interface Meta {
   humanAllowlist: string[];
   pollIntervalMs: number;
   gamification?: boolean;
+  archiveMode: "label" | "off";
+  archiveLabel: string;
   /** Viewer mode (SCOTTY_READ_ONLY): the server refuses writes; the UI hides them. */
   readOnly?: boolean;
   /** Label prefix (SCOTTY_LANE_PREFIX) that partitions work into Focus-view lane chips. */
@@ -96,6 +98,8 @@ export interface DoctorResponse {
     humanActor: string;
     humanAllowlist: string[];
     pollIntervalMs: number;
+    archiveMode: "label" | "off";
+    archiveLabel: string;
   };
 }
 
