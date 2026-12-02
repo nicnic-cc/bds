@@ -20,10 +20,9 @@ RUN npm ci
 
 COPY . .
 
-# next.config.ts reads git for build metadata; git is unavailable in the
-# container, but it falls back gracefully (badge hides). Override via build args
-# if you want the badge to show a specific build/sha.
-ARG BUILD_NUMBER=""
+# next.config.ts reads git for the build SHA; git is unavailable in the
+# container, but it falls back to empty (the badge hides). Override via the
+# BUILD_SHA build arg to make the badge show the commit.
 ARG BUILD_SHA=""
 
 # Standalone output is opt-in (see next.config.ts) so local `next start` flows
