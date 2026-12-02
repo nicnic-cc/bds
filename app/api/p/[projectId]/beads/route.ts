@@ -20,7 +20,6 @@ export async function GET(_req: Request, { params }: Ctx) {
         humanActor: cfg.humanActor,
         humanAllowlist: cfg.humanAllowlist,
         pollIntervalMs: cfg.pollIntervalMs,
-        gamification: cfg.gamification,
         archiveMode: cfg.archiveMode,
         archiveLabel: cfg.archiveLabel,
         readOnly: isReadOnly(_req),

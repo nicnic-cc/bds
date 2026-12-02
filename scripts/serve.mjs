@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 /**
- * Supervised production server (bead bgb). Runs `next start` and relaunches it
- * when the app requests a self-update restart (child exits with code 75). This is
- * what makes the one-click "Update now" button able to bring the server back on
- * the new build. Sets BMUS_SUPERVISED=1 so the app knows auto-restart is possible.
+ * Production launcher. Runs `next start` on PORT/HOST and forwards its exit
+ * status so stopping the child stops this process too.
  *
  *   npm run build && npm run serve
  *
@@ -13,7 +11,6 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-const RESTART_CODE = 75;
 const require = createRequire(import.meta.url);
 
 function nextBin() {
@@ -46,16 +43,11 @@ function start() {
       : ["next", "start", "-p", port, "-H", host]; // bin unresolved → use PATH via npx
   child = spawn(cmd, args, {
     stdio: "inherit",
-    env: { ...process.env, BMUS_SUPERVISED: "1", PORT: port, HOST: host },
+    env: { ...process.env, PORT: port, HOST: host },
   });
   child.on("exit", (code, signal) => {
     if (stopping) return;
-    if (code === RESTART_CODE) {
-      console.log("\n[serve] self-update requested — relaunching the server…\n");
-      start();
-    } else {
-      process.exit(signal ? 128 : (code ?? 0));
-    }
+    process.exit(signal ? 128 : (code ?? 0));
   });
 }
 

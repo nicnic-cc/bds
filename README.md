@@ -130,28 +130,6 @@ detail links, and read-only protections also work in the grouped layout.
   as 👤, everyone else as 🤖. **Archive** = `bd close` + an `archived` label
   (reversible); **Delete** = `bd delete`.
 
-## Releases and updates
-
-[Latest stable release](https://github.com/brendan-appstart/bead-me-up-scotty/releases/latest)
-contains version-specific installation instructions, changes, and screenshots.
-The sidebar displays the running app version.
-
-In **Settings → Software updates**, choose **Stable releases** (the default) or
-**Development (main)**. Stable checks published GitHub releases for all installation
-types. Development checks the latest main commit and requires a Git checkout.
-Checks run on load and every five minutes; disabling them takes effect immediately.
-These GitHub requests are independent of the optional usage-statistics setting.
-
-When a new version is available, click the sidebar notice to read its release notes.
-A clean main/detached Git checkout can install the exact advertised target with
-**Update now**. Dependencies are restored with `npm ci` and the app is rebuilt.
-The supervised `npm run serve` launcher restarts automatically; other launchers
-need a manual restart. Local changes or diverged history must be resolved first.
-Global copies, source downloads, and Docker installations receive the notice with
-manual update instructions. No update is installed automatically.
-
-See [v0.2.0 release notes](docs/releases/v0.2.0.md) for the first versioned release.
-
 ## Run it
 
 **Prerequisites:** Node 20+ and npm. For live mode you also need the
@@ -349,80 +327,3 @@ Please report vulnerabilities privately, not in a public issue. See
 ## License
 
 [MIT](LICENSE) © Brendan
-
-### Basic usage statistics
-
-bds ships with a public, ingestion-only PostHog project token and reports one
-`app_active` event per UTC day while the UI is used. **Fresh installations are
-enabled and configured by default; no `.env` setup is needed.** Cloning or
-installing alone does not send an event; opening the app does.
-
-Operators can set `POSTHOG_KEY` to their own PostHog **project token**, never a
-personal API key, and `POSTHOG_HOST` to their ingestion endpoint (default:
-`https://us.i.posthog.com`). An explicitly empty `POSTHOG_KEY=` disables reporting
-even when the preference is on. These are runtime environment settings; Next.js
-also loads them from a local `.env`. Do not commit `.env` or private API keys.
-
-**Settings → Usage statistics → Share basic usage statistics** is enabled by
-default. Switching it off stops future events across all projects and browsers
-connected to that local server. It does not delete previously received events.
-The preference lives in
-`$XDG_CONFIG_HOME/bead-me-up-scotty/telemetry.json` (default:
-`~/.config/bead-me-up-scotty/telemetry.json`), outside the Beads database.
-The random installation ID is stored alongside it in `telemetry.json.id`;
-daily event records, attempt reservations, and acknowledgements live in
-`telemetry.json.days/`. They coordinate server processes without a lock that
-could remain stuck after a crash. Existing opt-outs and daily reservations
-remain honored after an update.
-
-bds sends only the random installation/event IDs, app version, timestamp,
-and PostHog flags that disable person profiles and GeoIP enrichment. No browser analytics SDK is
-loaded; no automatic page/click capture or session recording is enabled. Bead
-content, project names/paths, user names, emails, URLs, and browser headers are
-never included. PostHog receives the network connection and records the app
-server's IP address, even though GeoIP enrichment is disabled.
-An idle server/background tab sends nothing. Failures time out after three
-seconds and never affect app operations. Failed deliveries can retry during
-later UI use, at least ten minutes apart and at most three attempts per UTC day.
-Retries retain the same event ID and timestamp for PostHog's eventual
-deduplication; no past days are backfilled. Opting out stops pending retries.
-If the preference cannot be read or the daily reservation cannot be saved,
-reporting stops.
-
-In PostHog, create a Product Analytics trend for `app_active`, choose **Unique
-users**, and use daily, weekly, or monthly intervals. This measures approximate
-active **installations**, not people: multiple machines count separately, shared
-servers count once, and offline or opted-out installations are absent. Deleting the preference file restores the default setting; deleting the ID file
-resets the installation identity.
-
-Verify the capture and privacy rules with `node scripts/test-telemetry.mjs`
-(Node 22.18+ for native TypeScript support). The tests use temporary local storage
-and a fake network transport; they do not send production events.
-
-For the Settings browser checks, start an isolated server with
-`XDG_CONFIG_HOME=/tmp/scotty-usage-test POSTHOG_KEY='' SCOTTY_READ_ONLY=1 npm run start -- --port 3197`,
-then run `SCOTTY_TEST_URL=http://localhost:3197 node scripts/test-telemetry-ui.mjs`.
-The test refuses to run against an installation configured to send events.
-
-## A small usage signal, and a thank you
-
-When PostHog reporting is configured, bds sends a small signal that the app
-was used, at most once a day. It helps us get a rough sense of how many
-installations are active and whether people keep coming back.
-
-The event includes a randomly generated installation ID, the app version, and
-a timestamp. The ID lets us recognize the same installation on another day;
-it isn't your name, email, or account. We don't send your beads, project names,
-file paths, or anything you type, and we don't record your sessions or clicks.
-Person profiles and location enrichment are disabled. PostHog still receives
-the network connection, so we don't promise “100% anonymity.”
-
-**You can turn it off at any time in Settings → Usage statistics → Share basic
-usage statistics.** That stops future events, and your choice stays saved across
-restarts. The app works just as well with reporting disabled.
-
-Feel free to disable it. But knowing that people are using the app helps my
-team and me decide where to focus our time, and encourages us to keep adding
-updates and making it better. I truly appreciate everyone who shares feedback,
-including through this small usage signal. Seeing that something we've built
-is useful to you is inspiring. Thank you for being part of it.

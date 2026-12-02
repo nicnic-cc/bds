@@ -11,7 +11,7 @@ import { originOf, type Origin } from "./attribution";
  *
  * The SSE stream (app/api/p/[projectId]/beads/stream) is signal-only, so feeds
  * are built by re-reading this log on each change ping. Shared by the activity
- * feed (Mission Control), Insights, and Gamification beads.
+ * feed (Mission Control) and Insights.
  */
 
 export interface RawInteraction {

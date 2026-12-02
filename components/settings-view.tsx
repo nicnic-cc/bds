@@ -14,8 +14,6 @@ import { ViewerModeSetting } from "@/components/read-only-banner";
 import { KEYBOARD_SHORTCUT_GROUPS, isSubmitKey } from "@/lib/keyboard-shortcuts";
 import { KeyboardHelpDialog, ShortcutKeys } from "@/components/keyboard-help-dialog";
 
-import { UsageStatisticsSetting } from "@/components/usage-statistics";
-
 const inputClass =
   "h-[38px] rounded-[9px] border border-border bg-[var(--surface-2)] px-3 text-[12.5px] text-[var(--text)] outline-none focus:border-[var(--brand)]";
 
@@ -37,7 +35,7 @@ export function SettingsView() {
         </span>
       </header>
       <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[24px_22px]">
-        <div className="mx-auto mb-[18px] flex max-w-[620px] flex-col gap-[18px]"><ViewerModeSetting /><DefaultViewSetting /><Card title="Usage statistics"><UsageStatisticsSetting /></Card></div>
+        <div className="mx-auto mb-[18px] flex max-w-[620px] flex-col gap-[18px]"><ViewerModeSetting /><DefaultViewSetting /></div>
         {data ? (
           <SettingsForm key={key} data={data} />
         ) : (
@@ -312,11 +310,7 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
 
       <BoardCard />
 
-      <UpdatesCard />
-
       <NotificationsCard />
-
-      <GamificationCard />
 
       <KeyboardShortcutsCard />
 
@@ -412,83 +406,6 @@ function BoardCard() {
             );
           })}
         </div>
-      </div>
-    </Card>
-  );
-}
-
-function UpdatesCard() {
-  const { prefs, setPrefs } = useBoardPrefs();
-  const on = prefs.checkUpdates;
-  return (
-    <Card title="Software updates">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <div className="text-[13px]">Check for new versions</div>
-          <div className="text-[11.5px] text-[var(--text-3)]">
-            Check GitHub every five minutes and show new versions in the sidebar.
-            This choice applies to this browser.
-          </div>
-        </div>
-        <button
-          role="switch"
-          aria-label="Check for new versions"
-          aria-checked={on}
-          onClick={() => setPrefs({ ...prefs, checkUpdates: !on })}
-          className="flex h-[34px] flex-shrink-0 items-center gap-[7px] rounded-[9px] border border-border bg-[var(--surface-2)] px-[13px] text-[12.5px] hover:bg-[var(--surface-3)]"
-        >
-          <Icon name={on ? "check" : "x"} size={14} />
-          <span>{on ? "Enabled" : "Disabled"}</span>
-        </button>
-      </div>
-      <label className="mt-4 flex items-center justify-between gap-4 text-[13px]">
-        Update channel
-        <select aria-label="Update channel" value={prefs.updateChannel}
-          onChange={e => setPrefs({ ...prefs, updateChannel: e.target.value === "development" ? "development" : "stable" })}
-          className="rounded-lg border border-border bg-[var(--surface-2)] p-2">
-          <option value="stable">Stable releases (recommended)</option>
-          <option value="development">Development (main)</option>
-        </select>
-      </label>
-      <p className="mt-2 text-[11.5px] text-[var(--text-3)]">
-        Stable follows published versions and includes release notes. Development follows the latest
-        commits on main and requires a Git checkout. Updates only install when you choose Update now.
-      </p>
-    </Card>
-  );
-}
-
-function GamificationCard() {
-  const { meta } = useApp();
-  const qc = useQueryClient();
-  const enabled = !!meta?.gamification;
-  const save = useMutation({
-    mutationFn: (v: boolean) => api.saveConfig({ gamification: v }),
-    onSuccess: () => {
-      toast.success("Settings saved");
-      qc.invalidateQueries({ queryKey: ["beads"] });
-      qc.invalidateQueries({ queryKey: ["doctor"] });
-    },
-    onError: (e) => toast.error((e as Error).message),
-  });
-  return (
-    <Card title="Gamification">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="text-[13px]">Productivity XP &amp; levels</div>
-          <div className="text-[11.5px] text-[var(--text-3)]">
-            Earn XP for closing beads (weighted by priority and how many they unblock);
-            a level/progress bar appears in the sidebar. Derived from bd history — opt-in.
-          </div>
-        </div>
-        <button
-          onClick={() => save.mutate(!enabled)}
-          disabled={save.isPending}
-          className="flex h-[34px] items-center gap-[7px] rounded-[9px] border border-border bg-[var(--surface-2)] px-[13px] text-[12.5px] hover:bg-[var(--surface-3)] disabled:opacity-50"
-        >
-          <Icon name={enabled ? "check" : "x"} size={14} />
-          <span>{enabled ? "Enabled" : "Disabled"}</span>
-        </button>
       </div>
     </Card>
   );

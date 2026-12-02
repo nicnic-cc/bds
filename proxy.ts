@@ -10,13 +10,13 @@ import { checkRequest } from "@/lib/request-guard";
  *    rebinding could forge. See lib/request-guard.ts.
  *
  * 2. Viewer mode (SCOTTY_READ_ONLY=1): refuse every project-data mutation.
- *    Anything non-GET under /api/p/ writes bead data, attachments, ordering, or
- *    publishes — all of it is off-limits when the beads store is owned by an
- *    external writer (the bd CLI). App-level endpoints (/api/config,
- *    /api/projects, /api/update) stay available: they manage this app, not the
- *    beads data. The launch flag supplies the default; a session cookie can
- *    override it for one browser. This is a local viewing preference, not
- *    access control. UI editors honor the same effective mode.
+ *    Anything non-GET under /api/p/ writes bead data, attachments or ordering.
+ *    That data is off-limits when the beads store is owned by an external
+ *    writer (the bd CLI). App-level endpoints (/api/config, /api/projects)
+ *    stay available: they manage this app, not the beads data. The launch flag
+ *    supplies the default; a session cookie can override it for one browser.
+ *    This is a local viewing preference, not access control. UI editors honor
+ *    the same effective mode.
  *
  * `proxy`, not `middleware`: Next 16 deprecated the `middleware` file
  * convention in favour of `proxy` and warns on every build. The rename also

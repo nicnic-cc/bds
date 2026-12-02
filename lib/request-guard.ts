@@ -1,9 +1,9 @@
 /**
  * Cross-site request guard for the local server (used by proxy.ts).
  *
- * bds listens on a predictable localhost port and can write beads, register
- * project folders and run the self-updater. Two browser attacks reach such a
- * server from an ordinary web page:
+ * bds listens on a predictable localhost port and can write beads and register
+ * project folders. Two browser attacks reach such a server from an ordinary web
+ * page:
  *
  * - Cross-site writes (CSRF): a page POSTs to http://localhost:<port>/api/...
  *   with a "simple" content type, which skips the CORS preflight. Browsers

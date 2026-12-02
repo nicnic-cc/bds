@@ -1,12 +1,10 @@
 import type { Bead, CreateInput, UpdateInput, DepType } from "./schema";
-import type { UpdateStatus, UpdateResult, UpdateChannel, UpdateTarget } from "./update-types";
 
 export interface Meta {
   kind: "bd";
   humanActor: string;
   humanAllowlist: string[];
   pollIntervalMs: number;
-  gamification?: boolean;
   archiveMode: "label" | "off";
   archiveLabel: string;
   /** Viewer mode (SCOTTY_READ_ONLY): the server refuses writes; the UI hides them. */
@@ -54,27 +52,6 @@ export interface AssistResult {
   duplicates: { id: string; title: string; reason: string }[];
 }
 
-export interface ActorStat {
-  actor: string;
-  origin: "human" | "agent";
-  xp: number;
-  closed: number;
-  currentStreak: number;
-  longestStreak: number;
-}
-export interface Badge {
-  key: string;
-  label: string;
-  description: string;
-  earned: boolean;
-}
-export interface GamificationData {
-  actors: ActorStat[];
-  totalXp: number;
-  totalClosed: number;
-  you: ActorStat & { level: number; intoLevel: number; span: number; progress: number; badges: Badge[] };
-}
-
 export interface ProjectInfo {
   id: string;
   name: string;
@@ -115,9 +92,6 @@ export interface FsResponse {
   hasBeads: boolean;
   entries: FsEntry[];
 }
-// Self-update wire types live in a shared, non-server-only module so the client
-// and lib/self-update.ts can't drift apart. Re-exported here for existing callers.
-export type { UpdateStatus, UpdateStep, UpdateResult } from "./update-types";
 
 /**
  * An error from the scotty API that preserves the server's machine-stable
@@ -208,9 +182,6 @@ export const api = {
   insights: (projectId: string, days: number) =>
     request<InsightsData>(`${base(projectId)}/insights?days=${days}`),
 
-  gamification: (projectId: string) =>
-    request<GamificationData>(`${base(projectId)}/gamification`),
-
   assist: (projectId: string, id: string) =>
     request<AssistResult>(`${base(projectId)}/beads/${enc(id)}/assist`, { method: "POST" }),
 
@@ -270,42 +241,6 @@ export const api = {
         .join("/");
       return `${base(projectId)}/attachments/${encoded}`;
     },
-  },
-
-  // Publish/showcase: build a static Eleventy site from a project's beads.
-  showcase: {
-    build: (
-      projectId: string,
-      opts: {
-        template: string;
-        title: string;
-        scope: "project" | "all";
-        stats: boolean;
-        search: boolean;
-        gamification?: boolean;
-      },
-    ) =>
-      request<{ outDir: string; indexPath: string; count: number }>(`${base(projectId)}/publish`, {
-        method: "POST",
-        body: JSON.stringify({ action: "build", ...opts }),
-      }),
-    open: (projectId: string, path: string) =>
-      request<{ opened: boolean }>(`${base(projectId)}/publish`, {
-        method: "POST",
-        body: JSON.stringify({ action: "open", path }),
-      }),
-    deploy: (projectId: string, path: string) =>
-      request<{ deployed: boolean; url?: string; error?: string; hint?: string }>(`${base(projectId)}/publish`, {
-        method: "POST",
-        body: JSON.stringify({ action: "deploy", path }),
-      }),
-  },
-
-  // Self-update (bead bgb) — app-level, not project-scoped. Named `selfUpdate`
-  // to avoid colliding with `update` (the per-bead PATCH method above).
-  selfUpdate: {
-    check: (channel: UpdateChannel = "stable") => request<UpdateStatus>(`/api/update/check?channel=${channel}`),
-    run: (target: UpdateTarget) => request<UpdateResult>("/api/update/run", { method: "POST", body: JSON.stringify(target) }),
   },
 
   saveConfig: (patch: Record<string, unknown>) =>

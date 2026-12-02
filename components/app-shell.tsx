@@ -18,8 +18,6 @@ import { GraphView } from "@/components/graph-view";
 import { InsightsView } from "@/components/insights-view";
 import { ActivityView } from "@/components/activity-view";
 import { NeedsYouView } from "@/components/needs-you-view";
-import { AchievementsView } from "@/components/achievements-view";
-import { PublishView } from "@/components/publish-view";
 import { SettingsView } from "@/components/settings-view";
 import { BeadDetailDrawer } from "@/components/bead-detail-drawer";
 import { CreateBeadModal } from "@/components/create-bead-modal";
@@ -283,8 +281,6 @@ export function AppShell({ projectId }: { projectId: string }) {
               {view === "insights" && <InsightsView />}
               {view === "activity" && <ActivityView />}
               {view === "needsyou" && <NeedsYouView />}
-              {view === "achievements" && <AchievementsView />}
-              {view === "publish" && <PublishView />}
               {view === "settings" && <SettingsView />}
             </>
           )}

@@ -4,39 +4,12 @@ import { Icon } from "@/components/icons";
 import { useTheme } from "@/components/theme-provider";
 import { useApp, type View } from "@/components/app-context";
 import { ProjectSwitcher } from "@/components/project-switcher";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-} from "@/components/ui/dropdown-menu";
 import { initials, avatarColor, needsHuman, readyHumanGate } from "@/lib/beads-view";
-import { useGamification } from "@/hooks/use-beads";
-// GITHUB_REPO is shared with the build badge (where bug/feature issues are filed).
-import { GITHUB_REPO } from "@/lib/build-info";
 import { BuildBadge } from "@/components/build-badge";
-import { UpdateIndicator } from "@/components/update-indicator";
 import { ResizeHandle } from "@/components/resize-handle";
 import { useResizableWidth } from "@/hooks/use-resizable-width";
 import { cn } from "@/lib/utils";
 import { navViews } from "@/lib/views";
-
-function githubIssueUrl(kind: "bug" | "feature"): string {
-  const isBug = kind === "bug";
-  const params = new URLSearchParams({
-    title: isBug ? "[Bug] " : "[Feature] ",
-    labels: isBug ? "bug" : "enhancement",
-    body: isBug
-      ? "## Steps to reproduce\n\n1. \n2. \n\n## Expected\n\n## Actual\n\n---\n_Filed from bds_"
-      : "## Problem\n\n## Proposed solution\n\n---\n_Filed from bds_",
-  });
-  return `https://github.com/${GITHUB_REPO}/issues/new?${params.toString()}`;
-}
-
-function openIssue(kind: "bug" | "feature") {
-  window.open(githubIssueUrl(kind), "_blank", "noopener,noreferrer");
-}
 
 export function Sidebar({
   view,
@@ -62,7 +35,6 @@ export function Sidebar({
   // "Needs You" = agent-flagged beads (bd human) + ready human-approval gates.
   const needsYouCount =
     beads.filter(needsHuman).length + beads.filter((b) => readyHumanGate(b, index)).length;
-  const game = useGamification(projectId, !!meta?.gamification);
   const { width, startResize } = useSidebarWidth();
 
   return (
@@ -91,7 +63,7 @@ export function Sidebar({
 
 
       <nav className="flex flex-col gap-[2px]">
-        {navViews(!!meta?.gamification).map((n) => {
+        {navViews().map((n) => {
           const active = view === n.key;
           return (
             <button
@@ -123,47 +95,6 @@ export function Sidebar({
       </nav>
 
       <div className="mt-auto flex flex-col gap-[10px]">
-        {meta?.gamification && game.data && (
-          <div className="rounded-[10px] border border-border bg-[var(--surface)] px-[11px] py-[9px]">
-            <div className="flex items-center justify-between text-[11.5px]">
-              <span className="font-[650]">Level {game.data.you.level}</span>
-              <span className="font-mono text-[var(--text-3)]">{game.data.you.xp} XP</span>
-            </div>
-            <div className="mt-[6px] h-[6px] overflow-hidden rounded-full bg-[var(--surface-3)]">
-              <div
-                className="h-full rounded-full transition-[width]"
-                style={{
-                  width: `${Math.round(game.data.you.progress * 100)}%`,
-                  background: "var(--brand)",
-                }}
-              />
-            </div>
-            <div className="mt-[4px] text-[10.5px] text-[var(--text-3)]">
-              {game.data.you.closed} closed ·{" "}
-              {Math.max(0, game.data.you.span - game.data.you.intoLevel)} XP to L
-              {game.data.you.level + 1}
-            </div>
-          </div>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full items-center gap-[10px] rounded-[9px] border border-border bg-[var(--surface)] px-[10px] py-2 text-left text-[12.5px] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus:outline-none">
-            <Icon name="bug" size={16} className="flex-shrink-0" />
-            <span className="flex-1">Report / request</span>
-            <Icon name="chevron" size={14} className="flex-shrink-0 text-[var(--text-3)]" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-[200px]">
-            <DropdownMenuLabel>Open a GitHub issue</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => openIssue("bug")}>
-              <Icon name="bug" size={14} style={{ color: "#ef4444" }} />
-              <span>Report a bug</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => openIssue("feature")}>
-              <Icon name="feature" size={14} style={{ color: "var(--brand)" }} />
-              <span>Request a feature</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
         <div className="flex items-center gap-2 px-1">
           <div
             className="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold text-white"
@@ -184,7 +115,6 @@ export function Sidebar({
           </button>
         </div>
 
-        <UpdateIndicator />
         <BuildBadge />
       </div>
     </aside>

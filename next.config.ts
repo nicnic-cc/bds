@@ -28,8 +28,6 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_BUILD_NUMBER: BUILD_NUMBER,
     NEXT_PUBLIC_BUILD_SHA: BUILD_SHA,
   },
-  // Eleventy is a CLI/Node tool we shell out to at runtime — never bundle it.
-  serverExternalPackages: ["@11ty/eleventy"],
   logging: {
     // The board refetches /beads every few seconds (poll + SSE), which floods the
     // dev console. Suppress those high-frequency poll/stream request logs only —

@@ -94,7 +94,7 @@ function PaletteBody({
   initialPage: PalettePage;
   initialBeadId: string | null;
 }) {
-  const { beads, index, meta, openDetail, openCreate, projectId, readOnly } = useApp();
+  const { beads, index, openDetail, openCreate, projectId, readOnly } = useApp();
   const router = useRouter();
   const { mode, setTheme, toggle } = useTheme();
   const setStatus = useSetStatus();
@@ -211,7 +211,7 @@ function PaletteBody({
             </Command.Group>
 
             <Command.Group heading="Go to">
-              {navViews(!!meta?.gamification).map((v) => (
+              {navViews().map((v) => (
                 <Item
                   key={v.key}
                   icon={v.icon}

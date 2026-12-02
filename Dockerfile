@@ -10,16 +10,6 @@ ARG TARGETARCH
 ADD https://github.com/gastownhall/beads/releases/download/v${BD_VERSION}/beads_${BD_VERSION}_linux_${TARGETARCH}.tar.gz /tmp/bd.tar.gz
 RUN tar -xzf /tmp/bd.tar.gz -C /tmp && mv /tmp/bd /usr/local/bin/bd
 
-# ── Eleventy: self-contained tree for the showcase publisher ─────────────────
-# The app locates node_modules/@11ty/eleventy/cmd.cjs by scanning the
-# filesystem (lib/showcase/generate.ts) — it is deliberately never imported, so
-# Next's standalone output tracing does not include it. Install it with its
-# full dependency tree here and copy it into the runner below.
-# Keep the version in sync with package.json.
-FROM node:${NODE_VERSION}-slim AS eleventy
-WORKDIR /eleventy
-RUN npm install --no-save @11ty/eleventy@3.1.6
-
 # ── Builder: install deps and build the Next.js app ──────────────────────────
 FROM node:${NODE_VERSION}-slim AS builder
 
@@ -66,20 +56,12 @@ RUN groupadd --system --gid 1001 nodejs \
  && chmod 0777 /home/nextjs /home/nextjs/.config
 
 # Copy the standalone server, static assets, and public files.
-# Next's file tracing puts a PARTIAL @11ty/eleventy (cmd.cjs without its deps)
-# into the standalone node_modules; it would shadow the complete /node_modules
-# tree below (eleventyBin() checks cwd first), so drop it.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-RUN rm -rf ./node_modules/@11ty
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
 # Copy the prebuilt bd CLI into the image
 COPY --from=bd --chown=nextjs:nodejs /usr/local/bin/bd /usr/local/bin/bd
-
-# Eleventy for the showcase publisher. /node_modules sits on eleventyBin()'s
-# upward search path and never collides with the standalone node_modules.
-COPY --from=eleventy --chown=nextjs:nodejs /eleventy/node_modules /node_modules
 
 USER nextjs
 

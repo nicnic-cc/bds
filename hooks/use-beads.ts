@@ -41,16 +41,6 @@ export function useInsights(projectId: string, days: number) {
   });
 }
 
-/** Gamification XP/level stats. Only enabled when the feature is opted in. */
-export function useGamification(projectId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: ["gamification", projectId],
-    queryFn: () => api.gamification(projectId),
-    enabled,
-    refetchInterval: 30000,
-  });
-}
-
 function patchCache(
   prev: BeadsResponse | undefined,
   id: string,

@@ -25,8 +25,6 @@ export const VIEW_KEY_BINDINGS: Record<string, View> = {
   i: "insights",
   a: "activity",
   y: "needsyou",
-  h: "achievements",
-  p: "publish",
   s: "settings",
 };
 
@@ -70,8 +68,6 @@ export const KEYBOARD_SHORTCUT_GROUPS: KeyboardShortcutGroup[] = [
       { keys: ["G", "I"], label: "Insights", sequence: true },
       { keys: ["G", "A"], label: "Activity", sequence: true },
       { keys: ["G", "Y"], label: "Needs You", sequence: true },
-      { keys: ["G", "H"], label: "Achievements", sequence: true },
-      { keys: ["G", "P"], label: "Publish", sequence: true },
       { keys: ["G", "S"], label: "Settings", sequence: true },
     ],
   },

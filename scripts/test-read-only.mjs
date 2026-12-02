@@ -68,7 +68,7 @@ try {
   assert.equal((await context.request.put(`${base}/api/viewer-mode`, { data: { readOnly: false }, headers: { Origin: "https://unrelated.example" } })).status(), 403);
   const write = (ctx) => ctx.request.post(`${base}/api/p/demo/beads`, { data: { title: "Viewer regression sample", issue_type: "task", priority: 2 } });
   assert.equal((await write(context)).status(), 403);
-  for (const [method, path] of [["PATCH", "beads/example"], ["DELETE", "beads/example"], ["POST", "attachments"], ["PUT", "order"], ["POST", "publish"]]) {
+  for (const [method, path] of [["PATCH", "beads/example"], ["DELETE", "beads/example"], ["POST", "attachments"], ["PUT", "order"]]) {
     assert.equal((await context.request.fetch(`${base}/api/p/demo/${path}`, { method, data: {} })).status(), 403);
   }
   await page.goto(`${base}/p/demo`);
@@ -93,8 +93,6 @@ try {
   assert.equal(await page.getByLabel("Add label", { exact: true }).isDisabled(), true);
   assert.equal(await page.getByPlaceholder(/^Comment as/).isDisabled(), true);
   await page.getByTitle("Close", { exact: true }).click();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
-  assert.equal(await page.getByRole("button", { name: "Publish site", exact: true }).isDisabled(), true);
   await page.keyboard.press("Control+k");
   await page.getByRole("dialog").waitFor();
   assert.equal(await page.getByText("Create bead…", { exact: true }).count(), 0);

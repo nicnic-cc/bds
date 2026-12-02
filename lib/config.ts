@@ -32,8 +32,6 @@ export interface AppConfig {
    * ordered bead ids. Lets users drag beads within a column to set work order.
    */
   orders: Record<string, Record<string, string[]>>;
-  /** Opt-in: show the gamification XP/level layer (off by default). */
-  gamification: boolean;
   /** Archive behaviour: tag closed beads with `archiveLabel`, or hide the action. */
   archiveMode: "label" | "off";
   /** Label that marks a closed bead as archived. */
@@ -128,7 +126,6 @@ function defaults(): AppConfig {
     pollIntervalMs: 30000,
     projects: [],
     orders: {},
-    gamification: false,
     archiveMode: "label",
     archiveLabel: "archived",
   };
@@ -260,7 +257,6 @@ export function getConfig(): AppConfig {
       onDisk?.orders && typeof onDisk.orders === "object" && !Array.isArray(onDisk.orders)
         ? (onDisk.orders as Record<string, Record<string, string[]>>)
         : {},
-    gamification: typeof onDisk?.gamification === "boolean" ? onDisk.gamification : d.gamification,
     archiveMode: onDisk?.archiveMode === "off" ? "off" : d.archiveMode,
     archiveLabel:
       typeof onDisk?.archiveLabel === "string" && onDisk.archiveLabel.trim()
@@ -307,7 +303,7 @@ export function saveConfig(
   patch: Partial<
     Pick<
       AppConfig,
-      "humanActor" | "humanAllowlist" | "pollIntervalMs" | "gamification" | "archiveMode" | "archiveLabel"
+      "humanActor" | "humanAllowlist" | "pollIntervalMs" | "archiveMode" | "archiveLabel"
     >
   >,
 ): AppConfig {

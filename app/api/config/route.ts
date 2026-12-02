@@ -9,7 +9,6 @@ const patchSchema = z.object({
   humanActor: z.string().optional(),
   humanAllowlist: z.array(z.string()).optional(),
   pollIntervalMs: z.number().int().min(1000).max(300000).optional(),
-  gamification: z.boolean().optional(),
   archiveMode: z.enum(["label", "off"]).optional(),
   archiveLabel: z.string().trim().min(1).max(64).optional(),
 });
