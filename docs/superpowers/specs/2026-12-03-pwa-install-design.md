@@ -113,6 +113,9 @@ export const metadata: Metadata = {
     statusBarStyle: "black",
     startupImage: IOS_STARTUP_IMAGES,
   },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
 };
 
 export const viewport: Viewport = {
@@ -123,8 +126,9 @@ export const viewport: Viewport = {
 - `statusBarStyle: "black"` keeps the status bar black and the content below it.
   `black-translucent` would put the header under the status bar, and the app has
   no safe-area padding.
-- `capable: true` adds the legacy iOS web-app meta tag. The manifest `display`
-  covers iOS 16.4 and later.
+- `capable: true` adds the standard `mobile-web-app-capable` meta. The `other`
+  entry adds the legacy Apple name for older iOS. The manifest `display` covers
+  iOS 16.4 and later.
 - The device matrix lives in `lib/ios-startup.ts`, so the layout edit stays one
   import and one property.
 
@@ -259,7 +263,7 @@ curl -s https://<host>/manifest.webmanifest
 curl -sI https://<host>/icons/icon-192.png
 curl -sI https://<host>/icons/icon-512.png
 curl -s https://<host>/ | grep -o '<link rel="manifest"[^>]*>'
-curl -s https://<host>/ | grep -o '<link rel="apple-touch-startup-image"[^>]*>' | head
+curl -s https://<host>/ | grep -o '<link[^>]*apple-touch-startup-image[^>]*>' | head
 ```
 
 - The manifest returns 200 with `display: "standalone"`, `start_url: "/"`, and
