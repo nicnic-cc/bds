@@ -1,7 +1,6 @@
 "use client";
 import * as React from "react";
 import { Icon } from "@/components/icons";
-import { useTheme } from "@/components/theme-provider";
 import { useApp, type View } from "@/components/app-context";
 import { ProjectSwitcher } from "@/components/project-switcher";
 import { initials, avatarColor, needsHuman, readyHumanGate } from "@/lib/beads-view";
@@ -28,7 +27,6 @@ export function Sidebar({
   /** Close an owning mobile Sheet after project routing. */
   onProjectNavigate?: () => void;
 }) {
-  const { mode, toggle } = useTheme();
   const { meta, beads, index } = useApp();
   const actor = meta?.humanActor ?? "you";
   const epicCount = beads.filter((b) => b.issue_type === "epic").length;
@@ -106,13 +104,6 @@ export function Sidebar({
             <div className="text-[12.5px] font-[550]">{actor}</div>
             <div className="text-[11px] text-[var(--text-3)]">human actor</div>
           </div>
-          <button
-            onClick={toggle}
-            title="Toggle theme"
-            className="flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-border bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-          >
-            <Icon name={mode === "dark" ? "sun" : "moon"} size={15} />
-          </button>
         </div>
 
         <BuildBadge />

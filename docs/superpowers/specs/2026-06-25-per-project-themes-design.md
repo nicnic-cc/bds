@@ -2,6 +2,10 @@
 
 **Status:** approved · **Date:** 2026-06-25
 
+**Update 2026-12-03:** A project with no saved theme now defaults to **Dark**,
+not Light. The sidebar and launcher quick toggles were removed. Per-project
+storage and the Settings picker are unchanged.
+
 ## Problem
 
 The app has a single global Light/Dark toggle stored in `localStorage["bmus-theme"]`.
@@ -38,7 +42,7 @@ export interface ThemeDef {
   swatch: [string, string, string]; // 3 representative hexes for the picker preview
 }
 export const THEMES: ThemeDef[];
-export const DEFAULT_THEME_ID = "light";
+export const DEFAULT_THEME_ID = "dark";
 export function getTheme(id: string | null | undefined): ThemeDef; // validates → falls back to default
 export function isThemeId(id: string): boolean;
 ```

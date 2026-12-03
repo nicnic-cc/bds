@@ -5,7 +5,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Trash2, FolderGit2, Loader2 } from "lucide-react";
 import { Icon } from "@/components/icons";
-import { useTheme } from "@/components/theme-provider";
 import { useProjects } from "@/hooks/use-projects";
 import { FolderBrowserModal } from "@/components/folder-browser-modal";
 import { api, type ProjectInfo } from "@/lib/api-client";
@@ -13,7 +12,6 @@ import { api, type ProjectInfo } from "@/lib/api-client";
 export function Launcher() {
   const { data, isLoading } = useProjects();
   const [addOpen, setAddOpen] = React.useState(false);
-  const { mode, toggle } = useTheme();
 
   const projects = data?.projects ?? [];
 
@@ -32,13 +30,6 @@ export function Launcher() {
             Choose a beads project to view and manage
           </div>
         </div>
-        <button
-          onClick={toggle}
-          title="Toggle theme"
-          className="flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-border bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)]"
-        >
-          <Icon name={mode === "dark" ? "sun" : "moon"} size={15} />
-        </button>
       </header>
 
       <div className="mx-auto w-full max-w-[860px] flex-1 p-[28px]">

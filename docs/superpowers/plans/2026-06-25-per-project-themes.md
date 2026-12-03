@@ -1,5 +1,9 @@
 # Per-project Themes Implementation Plan
 
+**Update 2026-12-03:** A project with no saved theme now defaults to **Dark**,
+not Light. The sidebar and launcher quick toggles were removed. Per-project
+storage and the Settings picker are unchanged.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a registry of named color themes (Dracula + 6 more, plus Light/Dark) selectable in Settings, with each project remembering its own theme per-device.
@@ -46,7 +50,7 @@
   - `type ThemeMode = "light" | "dark"`
   - `interface ThemeDef { id: string; name: string; mode: ThemeMode; swatch: [string, string, string] }`
   - `const THEMES: ThemeDef[]` (9 entries, ids per Global Constraints)
-  - `const DEFAULT_THEME_ID = "light"`
+  - `const DEFAULT_THEME_ID = "dark"`
   - `function getTheme(id: string | null | undefined): ThemeDef` — returns the matching theme or the default
   - `function isThemeId(id: string): boolean`
 
@@ -86,7 +90,7 @@ export const THEMES: ThemeDef[] = [
   { id: "rose-pine", name: "Rosé Pine", mode: "dark", swatch: ["#191724", "#26233a", "#c4a7e7"] },
 ];
 
-export const DEFAULT_THEME_ID = "light";
+export const DEFAULT_THEME_ID = "dark";
 
 const BY_ID = new Map(THEMES.map((t) => [t.id, t]));
 
