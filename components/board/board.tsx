@@ -220,7 +220,7 @@ export function Board() {
         />
 
         <label
-          className="flex h-9 flex-shrink-0 items-center gap-[7px] rounded-[9px] border border-border bg-[var(--surface-2)] px-[10px] text-[12.5px] text-[var(--text-2)]"
+          className="ml-auto flex h-9 flex-shrink-0 items-center gap-[7px] rounded-[9px] border border-border bg-[var(--surface-2)] px-[10px] text-[12.5px] text-[var(--text-2)]"
           title={
             boardPrefs.sortMode === "manual"
               ? "Drag to reorder cards or move them between status columns"
