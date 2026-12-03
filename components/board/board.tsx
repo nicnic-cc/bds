@@ -2,7 +2,8 @@
 import * as React from "react";
 import {
   DndContext,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   closestCorners,
@@ -80,8 +81,13 @@ export function Board() {
   // needn't tick) and kept out of render to satisfy the no-impure-call rule.
   const [now] = React.useState(() => Date.now());
 
+  // A touch swipes to scroll the board, so it may not start a drag straight away. On
+  // touch, the drag waits 250 ms (and gives up past 8 px of travel), which leaves the
+  // browser free to scroll; a mouse still drags after 5 px, since it has no scroll
+  // gesture to protect.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
   );
 
   // The card being dragged and the column under the pointer. The card renders in a
