@@ -21,6 +21,8 @@ export function Combobox({
   autoFocus,
   openOnFocus = true,
   emptyLabel,
+  bare,
+  overlay,
   className,
   inputClassName,
 }: {
@@ -37,6 +39,10 @@ export function Combobox({
   /** Parent opens only after typing, because its list holds every open bead. */
   openOnFocus?: boolean;
   emptyLabel?: string;
+  /** A borderless input, for a field that already draws its own box. */
+  bare?: boolean;
+  /** Float the list, for a field whose box must not grow. */
+  overlay?: boolean;
   className?: string;
   inputClassName?: string;
 }) {
@@ -58,7 +64,7 @@ export function Combobox({
 
   const choose = (option: ComboboxOption) => {
     onSelect(option);
-    setQuery(option.label);
+    setQuery("");
     setOpen(false);
     setHighlight(-1);
   };
@@ -100,6 +106,9 @@ export function Combobox({
       setOpen(false);
       setHighlight(-1);
     }
+    // A plain Enter commits the typed text through the parent. Clear the filter
+    // so a click or another Enter lists every remaining suggestion again.
+    if (event.key === "Enter") setQuery("");
     onKeyDown?.(event);
   };
 
@@ -129,12 +138,19 @@ export function Combobox({
             setOpen(true);
           }
         }}
+        onClick={() => {
+          if (!open) setQuery("");
+          setOpen(true);
+        }}
         onBlur={(event) => {
           onBlur?.(event);
         }}
         onKeyDown={handleKeyDown}
         className={cn(
-          "h-9 w-full min-w-0 rounded-[9px] border border-border bg-[var(--surface-2)] px-[10px] text-[13px] text-[var(--text)] outline-none placeholder:text-[var(--text-3)] focus:border-[var(--brand)] disabled:cursor-not-allowed disabled:opacity-50",
+          "w-full min-w-0 outline-none placeholder:text-[var(--text-3)] disabled:cursor-not-allowed disabled:opacity-50",
+          bare
+            ? "h-auto border-none bg-transparent px-0 py-0 text-[12.5px] text-[var(--text)]"
+            : "h-9 rounded-[9px] border border-border bg-[var(--surface-2)] px-[10px] text-[13px] text-[var(--text)] focus:border-[var(--brand)]",
           inputClassName
         )}
       />
@@ -142,7 +158,10 @@ export function Combobox({
         <ul
           id={listId}
           role="listbox"
-          className="mt-1 max-h-56 w-full overflow-y-auto rounded-[9px] bg-popover p-1 shadow-md ring-1 ring-foreground/10"
+          className={cn(
+            "max-h-56 overflow-y-auto rounded-[9px] bg-popover p-1 shadow-md ring-1 ring-foreground/10",
+            overlay ? "absolute left-0 top-full z-50 mt-1 w-[max(100%,220px)]" : "mt-1 w-full"
+          )}
         >
           {filtered.length === 0 ? (
             <li className="px-2 py-1.5 text-[12px] text-[var(--text-3)]">{emptyLabel}</li>
@@ -154,9 +173,10 @@ export function Combobox({
                 role="option"
                 aria-selected={index === active}
                 onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setHighlight(index)}
                 onClick={() => choose(option)}
                 className={cn(
-                  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-[var(--text)]",
+                  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-[var(--text)] hover:bg-[var(--surface-3)]",
                   index === active && "bg-[var(--surface-3)]"
                 )}
               >

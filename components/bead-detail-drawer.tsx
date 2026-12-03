@@ -22,6 +22,7 @@ import { bold, italic, link } from "@/lib/markdown-edit";
 import { isSubmitKey } from "@/lib/keyboard-shortcuts";
 import { ReviewLinkChips } from "@/components/review-link-chips";
 import { reviewLinks } from "@/lib/review-links";
+import { Combobox } from "@/components/ui/combobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   useUpdateBead,
@@ -75,7 +76,7 @@ const detailContentClass =
 const ARCHIVED_LABEL = "archived";
 /** Chip styling shared with the list rows (list-view.tsx) so labels read alike. */
 const labelChipClass =
-  "inline-flex items-center gap-[5px] rounded-md border border-border bg-[var(--surface-2)] px-[6px] py-[2px] font-mono text-[10.5px] text-[var(--text-3)]";
+  "inline-flex cursor-default select-none items-center gap-[6px] rounded-md border border-border bg-[var(--surface-2)] px-[8px] py-[3px] font-mono text-[12.5px] text-[var(--text-2)]";
 
 type DisplayedBlockingDepType = Exclude<BlockingDepType, "parent-child">;
 
@@ -1165,7 +1166,6 @@ function LabelsField({
 }) {
   const { readOnly, meta } = useApp();
   const [draft, setDraft] = React.useState("");
-  const listId = `labels-${bead.id}`;
   const archiveLabel = meta?.archiveLabel ?? ARCHIVED_LABEL;
   const all = bead.labels ?? [];
   const isArchived = all.includes(archiveLabel);
@@ -1175,13 +1175,16 @@ function LabelsField({
   const commitVisible = (next: string[]) =>
     !readOnly && onChange(isArchived ? [...next, archiveLabel] : next);
 
-  const add = () => {
+  const addValue = (raw: string) => {
     if (readOnly) return;
-    const v = draft.trim().replace(/,+$/, "").trim();
-    setDraft("");
+    const v = raw.trim().replace(/,+$/, "").trim();
     // Ignore empties, duplicates, and any attempt to hand-type the archive flag.
     if (!v || v === archiveLabel || visible.includes(v)) return;
     commitVisible([...visible, v]);
+  };
+  const add = () => {
+    addValue(draft);
+    setDraft("");
   };
 
   return (
@@ -1196,9 +1199,9 @@ function LabelsField({
               onClick={() => commitVisible(visible.filter((x) => x !== l))}
               title={`Remove label “${l}”`}
               aria-label={`Remove label ${l}`}
-              className="text-[var(--text-3)] hover:text-[var(--danger,#ef4444)]"
+              className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center text-[var(--text-3)] hover:text-[var(--danger,#ef4444)]"
             >
-              <Icon name="x" size={11} />
+              <Icon name="x" size={12} />
             </button>
           </span>
         ))}
@@ -1211,46 +1214,45 @@ function LabelsField({
             {archiveLabel}
           </span>
         )}
-        <input
+        <Combobox
+          bare
+          overlay
           value={draft}
-          onChange={(e) => {
+          onChange={(value) => {
             // A typed comma commits, so pasting "a,b" adds both.
-            if (e.target.value.includes(",")) {
-              const [head, ...rest] = e.target.value.split(",");
-              const v = head.trim();
-              if (v && v !== archiveLabel && !visible.includes(v)) {
-                commitVisible([...visible, v]);
-              }
+            if (value.includes(",")) {
+              const [head, ...rest] = value.split(",");
+              addValue(head);
               setDraft(rest.join(",").trim());
               return;
             }
-            setDraft(e.target.value);
+            setDraft(value);
           }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
+          items={suggestions
+            .filter((s) => !visible.includes(s) && s !== archiveLabel)
+            .map((s) => ({ value: s, label: s }))}
+          onSelect={(option) => {
+            addValue(option.value);
+            setDraft("");
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
               add();
-            } else if (e.key === "Escape") {
-              e.preventDefault();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
               setDraft("");
-            } else if (e.key === "Backspace" && !draft && visible.length) {
+            } else if (event.key === "Backspace" && !draft && visible.length) {
               // Backspace on an empty input removes the last chip, as in most tag inputs.
               commitVisible(visible.slice(0, -1));
             }
           }}
           onBlur={add}
-          list={listId}
+          ariaLabel="Add label"
           placeholder={visible.length ? "Add label…" : "Add a label…"}
-          aria-label="Add label"
-          className="min-w-[110px] flex-1 border-none bg-transparent text-[12.5px] text-[var(--text)] outline-none placeholder:text-[var(--text-3)]"
+          disabled={readOnly}
+          className="min-w-[110px] flex-1"
         />
-        <datalist id={listId}>
-          {suggestions
-            .filter((s) => !visible.includes(s))
-            .map((s) => (
-              <option key={s} value={s} />
-            ))}
-        </datalist>
       </div>
     </fieldset>
   );
