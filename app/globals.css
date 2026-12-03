@@ -293,6 +293,12 @@ html[data-theme="rose-pine"] {
   * {
     @apply border-border outline-ring/50;
   }
+  /* The shell itself never scrolls, so Safari has nothing to rubber-band at
+     the document level once a pane reaches its end. */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
   body {
     @apply bg-background text-foreground;
   }
