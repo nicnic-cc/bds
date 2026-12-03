@@ -174,7 +174,7 @@ export function BeadDetailDrawer({
           title="Drag to resize"
           className="absolute left-0 top-0 z-20 h-full w-1.5 cursor-ew-resize hover:bg-[var(--brand)]/40 pointer-coarse:hidden"
         />
-        <div className="bd-scroll min-w-0 flex-1 overflow-y-auto">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {bead ? (
             <DrawerBody
               key={`${bead.id}-${actionNonce}`}
@@ -425,7 +425,7 @@ function DrawerBody({
     <>
       <SheetDescription className="sr-only">Bead details for {bead.id}</SheetDescription>
 
-      <div className="sticky top-0 z-[2] flex items-center gap-[10px] border-b border-border bg-[var(--drawer)] p-[15px_20px]">
+      <div className="flex shrink-0 items-center gap-[10px] border-b border-border bg-[var(--drawer)] p-[15px_20px]">
         {/* Naming the destination rather than saying "Back" — you arrive here
             from a subtask and need to know what you're returning to (GH #15).
             No left-arrow icon exists; the drawer already rotates `chevron`. */}
@@ -484,7 +484,7 @@ function DrawerBody({
         </IconBtn>
       </div>
 
-      <div className="p-5 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-50 [&_select:disabled]:opacity-60 [&_textarea:disabled]:opacity-60 [&_input:disabled]:opacity-60">
+      <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-5 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-50 [&_select:disabled]:opacity-60 [&_textarea:disabled]:opacity-60 [&_input:disabled]:opacity-60">
         <div className="mb-[10px] flex items-center gap-2">
           <span className="inline-flex items-center gap-[6px] rounded-[7px] border border-border bg-[var(--surface-2)] px-[9px] py-[3px] text-[12px] text-[var(--text-2)]">
             <Icon name={typeIconName(bead.issue_type)} size={13} style={{ color: typeColor(bead.issue_type) }} />
