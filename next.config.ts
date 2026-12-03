@@ -13,16 +13,7 @@ function git(cmd: string): string {
 }
 const BUILD_SHA = process.env.BUILD_SHA || git("git rev-parse --short=7 HEAD");
 
-// Next blocks dev assets from an origin other than localhost. A phone live try
-// loads the dev server from the LAN address, so list it here (hostname only):
-// SCOTTY_DEV_ORIGINS=192.168.50.31 npm run dev -- -H 0.0.0.0 -p 3000
-const DEV_ORIGINS = (process.env.SCOTTY_DEV_ORIGINS || "")
-  .split(",")
-  .map((s) => s.trim())
-  .filter(Boolean);
-
 const nextConfig: NextConfig = {
-  allowedDevOrigins: DEV_ORIGINS,
   // Standalone output is opt-in (set in the Dockerfile builder stage): the
   // local launchers (npm start, scripts/serve.mjs, bin/bead-me-up-scotty.mjs)
   // all run `next start`, which does not support standalone output, and
