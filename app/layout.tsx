@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: APP_TITLE,
-    statusBarStyle: "black",
+    statusBarStyle: "black-translucent",
     startupImage: IOS_STARTUP_IMAGES,
   },
   other: {
@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0c0c0f",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

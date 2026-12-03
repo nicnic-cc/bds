@@ -166,7 +166,7 @@ export function BeadDetailDrawer({
         data-bead-drawer
         showCloseButton={false}
         style={{ width, maxWidth: "96vw" }}
-        className="flex gap-0 overflow-hidden border-l border-border bg-[var(--drawer)] p-0"
+        className="flex gap-0 overflow-hidden border-l border-border bg-[var(--drawer)] p-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
       >
         {/* Left-edge resize handle (drawer is anchored right, so it grows leftward). */}
         <div

@@ -110,7 +110,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: APP_TITLE,
-    statusBarStyle: "black",
+    statusBarStyle: "black-translucent",
     startupImage: IOS_STARTUP_IMAGES,
   },
   other: {
@@ -120,12 +120,15 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0c0c0f",
+  viewportFit: "cover",
 };
 ```
 
-- `statusBarStyle: "black"` keeps the status bar black and the content below it.
-  `black-translucent` would put the header under the status bar, and the app has
-  no safe-area padding.
+- `statusBarStyle: "black-translucent"` with `viewportFit: "cover"` puts the
+  page under the status bar. The mobile header paints the top safe-area inset,
+  so the strip above it matches the header colour. The read-only banner, the
+  mobile sidebar sheet and the detail drawer also pad the top inset, and the
+  shell pads the bottom inset above the home indicator.
 - `capable: true` adds the standard `mobile-web-app-capable` meta. The `other`
   entry adds the legacy Apple name for older iOS. The manifest `display` covers
   iOS 16.4 and later.
