@@ -22,6 +22,7 @@ export async function GET(_req: Request, { params }: Ctx) {
         pollIntervalMs: cfg.pollIntervalMs,
         archiveMode: cfg.archiveMode,
         archiveLabel: cfg.archiveLabel,
+        timeFormat: cfg.timeFormat,
         readOnly: isReadOnly(_req),
         lanePrefix: lanePrefix(),
       },

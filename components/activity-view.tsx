@@ -4,7 +4,7 @@ import { useApp } from "@/components/app-context";
 import { useActivity } from "@/hooks/use-beads";
 import { OriginBadge } from "@/components/board/bead-card";
 import { Icon } from "@/components/icons";
-import { avatarColor, initials, relTime, fmtDateTime } from "@/lib/beads-view";
+import { avatarColor, initials, fmtStamp, fmtStampTitle } from "@/lib/beads-view";
 
 /**
  * Mission Control — live activity feed. A newest-first stream of what humans and
@@ -13,7 +13,8 @@ import { avatarColor, initials, relTime, fmtDateTime } from "@/lib/beads-view";
  * live by the SSE change stream (see useBeadsStream).
  */
 export function ActivityView() {
-  const { projectId, openDetail, selectedBeadId, selectBead } = useApp();
+  const { projectId, openDetail, selectedBeadId, selectBead, meta } = useApp();
+  const timeFormat = meta?.timeFormat ?? "relative";
   const { data, isLoading } = useActivity(projectId);
   const items = data?.items ?? [];
 
@@ -66,10 +67,10 @@ export function ActivityView() {
                     )}
                   </div>
                   <span
-                    title={fmtDateTime(it.at)}
+                    title={fmtStampTitle(it.at, timeFormat)}
                     className="flex-shrink-0 whitespace-nowrap text-[11px] text-[var(--text-3)]"
                   >
-                    {relTime(it.at)}
+                    {fmtStamp(it.at, timeFormat)}
                   </span>
                 </button>
               </li>

@@ -43,9 +43,8 @@ import {
   childrenOf,
   epicProgress,
   isHumanGate,
-  relTime,
-  fmtDate,
-  fmtDateTime,
+  fmtStamp,
+  fmtStampTitle,
   checklistProgress,
   toggleTask,
   closeReasonOf,
@@ -217,6 +216,7 @@ function DrawerBody({
     useApp();
   const actor = meta?.humanActor ?? "you";
   const archiveLabel = meta?.archiveLabel ?? ARCHIVED_LABEL;
+  const timeFormat = meta?.timeFormat ?? "relative";
 
   const update = useUpdateBead();
   const setStatus = useSetStatus();
@@ -391,10 +391,26 @@ function DrawerBody({
   const comments = bead.comments ?? [];
   const links = reviewLinks(bead);
   const activity = [
-    { label: `Created by ${bead.created_by || "unknown"}`, time: fmtDate(bead.created_at) },
-    bead.updated_at ? { label: "Last updated", time: fmtDate(bead.updated_at) } : null,
-    bead.closed_at ? { label: "Closed", time: fmtDate(bead.closed_at) } : null,
-  ].filter(Boolean) as { label: string; time: string }[];
+    {
+      label: `Created by ${bead.created_by || "unknown"}`,
+      time: fmtStamp(bead.created_at, timeFormat),
+      title: fmtStampTitle(bead.created_at, timeFormat),
+    },
+    bead.updated_at
+      ? {
+          label: "Last updated",
+          time: fmtStamp(bead.updated_at, timeFormat),
+          title: fmtStampTitle(bead.updated_at, timeFormat),
+        }
+      : null,
+    bead.closed_at
+      ? {
+          label: "Closed",
+          time: fmtStamp(bead.closed_at, timeFormat),
+          title: fmtStampTitle(bead.closed_at, timeFormat),
+        }
+      : null,
+  ].filter(Boolean) as { label: string; time: string; title: string }[];
 
   // Every label already in use across the project, offered as datalist
   // suggestions so labels converge instead of sprouting near-duplicates.
@@ -1043,8 +1059,8 @@ function DrawerBody({
                     <div className="mb-[3px] flex items-center gap-[7px]">
                       <span className="text-[12.5px] font-semibold">{c.author}</span>
                       <OriginBadge origin={co} title={co === "human" ? "Human" : "Agent"} />
-                      <span title={fmtDateTime(c.created_at)} className="text-[11px] text-[var(--text-3)]">
-                        {relTime(c.created_at)}
+                      <span title={fmtStampTitle(c.created_at, timeFormat)} className="text-[11px] text-[var(--text-3)]">
+                        {fmtStamp(c.created_at, timeFormat)}
                       </span>
                     </div>
                     <DescriptionContent
@@ -1103,7 +1119,7 @@ function DrawerBody({
               <div key={i} className="flex items-center gap-[9px] text-[12px] text-[var(--text-2)]">
                 <span className="h-[6px] w-[6px] flex-shrink-0 rounded-full bg-[var(--text-3)]" />
                 <span className="flex-1">{a.label}</span>
-                <span className="font-mono text-[11px] text-[var(--text-3)]">{a.time}</span>
+                <span title={a.title} className="font-mono text-[11px] text-[var(--text-3)]">{a.time}</span>
               </div>
             ))}
           </div>

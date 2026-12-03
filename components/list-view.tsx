@@ -35,8 +35,8 @@ import {
   isBlocked,
   parentOf,
   childrenCountMap,
-  relTime,
-  fmtDateTime,
+  fmtStamp,
+  fmtStampTitle,
 } from "@/lib/beads-view";
 import { type Bead } from "@/lib/schema";
 
@@ -258,6 +258,7 @@ function Row({
   humanAllowlist: string[];
 }) {
   const { readOnly, selectedBeadId, selectBead, meta } = useApp();
+  const timeFormat = meta?.timeFormat ?? "relative";
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: bead.id,
     disabled: readOnly,
@@ -377,10 +378,10 @@ function Row({
         </span>
       </span>
       <span
-        title={fmtDateTime(bead.updated_at)}
-        className="hidden w-[64px] flex-shrink-0 text-right font-mono text-[11px] text-[var(--text-3)] xl:inline"
+        title={fmtStampTitle(bead.updated_at, timeFormat)}
+        className="hidden w-[132px] flex-shrink-0 text-right font-mono text-[11px] text-[var(--text-3)] xl:inline"
       >
-        {relTime(bead.updated_at)}
+        {fmtStamp(bead.updated_at, timeFormat)}
       </span>
     </div>
   );

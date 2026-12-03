@@ -11,8 +11,8 @@ import {
   readyHumanGate,
   gateBlocks,
   typeColor,
-  relTime,
-  fmtDateTime,
+  fmtStamp,
+  fmtStampTitle,
 } from "@/lib/beads-view";
 import { reviewLinks } from "@/lib/review-links";
 import { DescriptionContent } from "@/components/description-content";
@@ -107,7 +107,8 @@ function ReviewLinks({ bead }: { bead: Bead }) {
  * resolves it and unblocks every bead depending on it.
  */
 function GateCard({ gate }: { gate: Bead }) {
-  const { beads, openDetail, selectedBeadId, selectBead } = useApp();
+  const { beads, openDetail, selectedBeadId, selectBead, meta } = useApp();
+  const timeFormat = meta?.timeFormat ?? "relative";
   const blocks = React.useMemo(() => gateBlocks(gate.id, beads), [gate.id, beads]);
 
   return (
@@ -135,8 +136,8 @@ function GateCard({ gate }: { gate: Bead }) {
           Approval gate
         </span>
         <span className="flex-1" />
-        <span title={fmtDateTime(gate.updated_at)} className="text-[11px] text-[var(--text-3)]">
-          {relTime(gate.updated_at)}
+        <span title={fmtStampTitle(gate.updated_at, timeFormat)} className="text-[11px] text-[var(--text-3)]">
+          {fmtStamp(gate.updated_at, timeFormat)}
         </span>
       </div>
       <button
@@ -172,7 +173,8 @@ function GateCard({ gate }: { gate: Bead }) {
 }
 
 function NeedsYouCard({ bead }: { bead: Bead }) {
-  const { humanAllowlist, openDetail, readOnly, selectedBeadId, selectBead } = useApp();
+  const { humanAllowlist, openDetail, readOnly, selectedBeadId, selectBead, meta } = useApp();
+  const timeFormat = meta?.timeFormat ?? "relative";
   const respond = useRespondHuman();
   const dismiss = useDismissHuman();
   const [text, setText] = React.useState("");
@@ -204,8 +206,8 @@ function NeedsYouCard({ bead }: { bead: Bead }) {
         </button>
         <OriginBadge origin={o} title={o === "human" ? "Human" : "Agent"} />
         <span className="flex-1" />
-        <span title={fmtDateTime(bead.updated_at)} className="text-[11px] text-[var(--text-3)]">
-          {relTime(bead.updated_at)}
+        <span title={fmtStampTitle(bead.updated_at, timeFormat)} className="text-[11px] text-[var(--text-3)]">
+          {fmtStamp(bead.updated_at, timeFormat)}
         </span>
       </div>
       <button

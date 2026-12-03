@@ -91,6 +91,7 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
   const [pollSec, setPollSec] = React.useState(String(Math.round(data.config.pollIntervalMs / 1000)));
   const [archiveMode, setArchiveMode] = React.useState<"label" | "off">(data.config.archiveMode);
   const [archiveLabel, setArchiveLabel] = React.useState(data.config.archiveLabel);
+  const [timeFormat, setTimeFormat] = React.useState<"relative" | "absolute">(data.config.timeFormat ?? "relative");
   const clampSec = (s: string) => {
     const n = Math.round(Number(s));
     return Number.isFinite(n) && n > 0
@@ -106,6 +107,7 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
         pollIntervalMs: clampSec(pollSec) * 1000,
         archiveMode,
         archiveLabel: archiveLabel.trim() || "archived",
+        timeFormat,
       }),
     onSuccess: () => {
       toast.success("Settings saved");
@@ -253,6 +255,39 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
                       {t.mode}
                     </span>
                   </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Card>
+
+      <Card title="Display">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-[13px]">Timestamps</div>
+            <div className="text-[11.5px] text-[var(--text-3)]">
+              Relative shows time since the change. Absolute shows the local date
+              and time, for example <span className="font-mono">2026-12-01 12:05:12</span>.
+            </div>
+          </div>
+          <div className="flex flex-shrink-0 gap-1 rounded-[9px] border border-border bg-[var(--surface-2)] p-1">
+            {([
+              { value: "relative", label: "Relative" },
+              { value: "absolute", label: "Absolute" },
+            ] as const).map((o) => {
+              const active = timeFormat === o.value;
+              return (
+                <button
+                  key={o.value}
+                  onClick={() => setTimeFormat(o.value)}
+                  className="rounded-[7px] px-[11px] py-[6px] text-[12px] font-[550] transition-colors"
+                  style={{
+                    background: active ? "var(--brand)" : "transparent",
+                    color: active ? "#fff" : "var(--text-2)",
+                  }}
+                >
+                  {o.label}
                 </button>
               );
             })}

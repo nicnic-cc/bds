@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
+import type { TimeFormat } from "./beads-view";
 
 /**
  * Local app config (NOT stored in beads). Lives as a small JSON file under the
@@ -36,6 +37,8 @@ export interface AppConfig {
   archiveMode: "label" | "off";
   /** Label that marks a closed bead as archived. */
   archiveLabel: string;
+  /** Show timestamps as relative ("3d ago") or absolute (2026-12-01 12:05:12). */
+  timeFormat: TimeFormat;
   /**
    * True once the human actor was saved from Settings. Until then the actor
    * follows the computed default, even if an older version wrote it to disk.
@@ -128,6 +131,7 @@ function defaults(): AppConfig {
     orders: {},
     archiveMode: "label",
     archiveLabel: "archived",
+    timeFormat: "relative",
   };
 }
 
@@ -262,6 +266,7 @@ export function getConfig(): AppConfig {
       typeof onDisk?.archiveLabel === "string" && onDisk.archiveLabel.trim()
         ? onDisk.archiveLabel.trim()
         : d.archiveLabel,
+    timeFormat: onDisk?.timeFormat === "absolute" ? "absolute" : d.timeFormat,
     humanActorChosen: onDisk?.humanActorChosen === true,
   };
 
@@ -303,7 +308,7 @@ export function saveConfig(
   patch: Partial<
     Pick<
       AppConfig,
-      "humanActor" | "humanAllowlist" | "pollIntervalMs" | "archiveMode" | "archiveLabel"
+      "humanActor" | "humanAllowlist" | "pollIntervalMs" | "archiveMode" | "archiveLabel" | "timeFormat"
     >
   >,
 ): AppConfig {

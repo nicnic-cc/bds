@@ -11,6 +11,7 @@ const patchSchema = z.object({
   pollIntervalMs: z.number().int().min(1000).max(300000).optional(),
   archiveMode: z.enum(["label", "off"]).optional(),
   archiveLabel: z.string().trim().min(1).max(64).optional(),
+  timeFormat: z.enum(["relative", "absolute"]).optional(),
 });
 
 export async function GET() {

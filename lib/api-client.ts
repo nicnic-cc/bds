@@ -1,4 +1,5 @@
 import type { Bead, CreateInput, UpdateInput, DepType } from "./schema";
+import type { TimeFormat } from "./beads-view";
 
 export interface Meta {
   kind: "bd";
@@ -7,6 +8,7 @@ export interface Meta {
   pollIntervalMs: number;
   archiveMode: "label" | "off";
   archiveLabel: string;
+  timeFormat: TimeFormat;
   /** Viewer mode (SCOTTY_READ_ONLY): the server refuses writes; the UI hides them. */
   readOnly?: boolean;
   /** Label prefix (SCOTTY_LANE_PREFIX) that partitions work into Focus-view lane chips. */
@@ -70,6 +72,7 @@ export interface DoctorResponse {
     pollIntervalMs: number;
     archiveMode: "label" | "off";
     archiveLabel: string;
+    timeFormat: TimeFormat;
   };
 }
 

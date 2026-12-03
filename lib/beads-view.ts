@@ -240,37 +240,46 @@ export function epicProgress(
   return { closed, total, pct: total ? Math.round((closed / total) * 100) : 0 };
 }
 
-// ---- relative time ----
+// ---- time formatting ----
+
+export type TimeFormat = "relative" | "absolute";
 
 export function relTime(iso?: string | null, now: Date = new Date()): string {
   if (!iso) return "";
-  const d = (now.getTime() - new Date(iso).getTime()) / 1000;
+  const ms = new Date(iso).getTime();
+  if (Number.isNaN(ms)) return "";
+  const d = (now.getTime() - ms) / 1000;
   if (d < 60) return "just now";
   if (d < 3600) return `${Math.floor(d / 60)}m ago`;
   if (d < 86400) return `${Math.floor(d / 3600)}h ago`;
   if (d < 2592000) return `${Math.floor(d / 86400)}d ago`;
-  return `${Math.floor(d / 2592000)}mo ago`;
+  if (d < 31536000) return `${Math.floor(d / 2592000)}mo ago`;
+  return `${Math.floor(d / 31536000)}y ago`;
 }
 
-export function fmtDate(iso?: string | null): string {
-  if (!iso) return "";
-  return new Date(iso).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
-}
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** Full absolute timestamp, e.g. "Jun 24, 2026, 2:15 PM" — used as the hover
- *  title behind relative times like "3d ago" (bead hl2). */
-export function fmtDateTime(iso?: string | null): string {
+/** Absolute local timestamp: 2026-12-01 12:05:12. */
+export function fmtAbsolute(iso?: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+
+export function fmtStamp(
+  iso: string | null | undefined,
+  format: TimeFormat,
+  now: Date = new Date(),
+): string {
+  return format === "absolute" ? fmtAbsolute(iso) : relTime(iso, now);
+}
+
+/** The form the visible timestamp is not using, for the hover title. */
+export function fmtStampTitle(
+  iso: string | null | undefined,
+  format: TimeFormat,
+  now: Date = new Date(),
+): string {
+  return format === "absolute" ? relTime(iso, now) : fmtAbsolute(iso);
 }
