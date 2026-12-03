@@ -82,7 +82,7 @@ export function CreateBeadModal({
         <div
           onPointerDown={startResize}
           title="Drag to resize"
-          className="absolute right-0 top-0 z-20 h-full w-1.5 cursor-ew-resize hover:bg-[var(--brand)]/40"
+          className="absolute right-0 top-0 z-20 h-full w-1.5 cursor-ew-resize hover:bg-[var(--brand)]/40 pointer-coarse:hidden"
         />
         {/* Conditionally mounted, so the form remounts on every open and the
             preset below is picked up fresh — no useEffect sync needed. */}

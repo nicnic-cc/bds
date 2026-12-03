@@ -172,7 +172,7 @@ export function BeadDetailDrawer({
         <div
           onPointerDown={startResize}
           title="Drag to resize"
-          className="absolute left-0 top-0 z-20 h-full w-1.5 cursor-ew-resize hover:bg-[var(--brand)]/40"
+          className="absolute left-0 top-0 z-20 h-full w-1.5 cursor-ew-resize hover:bg-[var(--brand)]/40 pointer-coarse:hidden"
         />
         <div className="bd-scroll min-w-0 flex-1 overflow-y-auto">
           {bead ? (

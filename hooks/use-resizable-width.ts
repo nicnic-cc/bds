@@ -42,6 +42,8 @@ export function useResizableWidth(opts: {
 
   const startResize = React.useCallback(
     (e: React.PointerEvent) => {
+      // A touch drag is a scroll or a swipe, not a resize.
+      if (e.pointerType === "touch") return;
       e.preventDefault();
       const startX = e.clientX;
       const startWidth = widthRef.current;
