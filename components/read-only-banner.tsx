@@ -43,7 +43,7 @@ export function ReadOnlyBanner() {
     <button
       type="button" aria-label="Read Only Mode" title="Read Only Mode — click to customize or enable editing"
       onClick={() => setOpen(true)}
-      className="flex w-full shrink-0 items-center justify-center gap-2 border-b border-black/10 px-3 pt-[env(safe-area-inset-top)] font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-3px]"
+      className="flex w-full shrink-0 items-center justify-center gap-2 border-b border-black/10 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-3px]"
       style={{ backgroundColor: prefs.background, color: prefs.text, minHeight: prefs.size === "large" ? 48 : 28, fontSize: prefs.size === "large" ? 15 : 12 }}
     >
       <LockKeyhole size={14} aria-hidden="true" />Read Only Mode

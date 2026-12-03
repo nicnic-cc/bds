@@ -125,10 +125,16 @@ export const viewport: Viewport = {
 ```
 
 - `statusBarStyle: "black-translucent"` with `viewportFit: "cover"` puts the
-  page under the status bar. The mobile header paints the top safe-area inset,
-  so the strip above it matches the header colour. The read-only banner, the
-  mobile sidebar sheet and the detail drawer also pad the top inset, and the
-  shell pads the bottom inset above the home indicator.
+  page under the status bar. iOS covers that strip with the `body` colour, not
+  the manifest colours or the `theme-color` meta. The standalone rule in
+  `app/globals.css` sets `body` to `--surface`, the mobile header colour.
+- The shell pads the top inset once, so the banner and the mobile header add
+  none. The launcher sits outside the shell and pads its own top.
+- Each scroll pane pads its own bottom inset, so content scrolls under the home
+  indicator. The shell does not pad the bottom.
+- With `cover`, installed iOS sizes `%` heights without the insets and leaves a
+  gap at the bottom (WebKit bug 254868). The standalone rule sets `html` and
+  `body` to `100vh`, outside any layer, so it beats the `h-full` utility.
 - `capable: true` adds the standard `mobile-web-app-capable` meta. The `other`
   entry adds the legacy Apple name for older iOS. The manifest `display` covers
   iOS 16.4 and later.
