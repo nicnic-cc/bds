@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { APP_TITLE } from "@/lib/app-title";
+import { IOS_STARTUP_IMAGES } from "@/lib/ios-startup";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -10,6 +11,19 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: APP_TITLE,
   description: "A local web UI for the beads (bd) issue tracker",
+  appleWebApp: {
+    capable: true,
+    title: APP_TITLE,
+    statusBarStyle: "black",
+    startupImage: IOS_STARTUP_IMAGES,
+  },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0c0c0f",
 };
 
 export default function RootLayout({
