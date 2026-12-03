@@ -20,7 +20,6 @@ import { DescriptionContent } from "@/components/description-content";
 import { MarkdownToolbar, applyTransform } from "@/components/markdown-toolbar";
 import { bold, italic, link } from "@/lib/markdown-edit";
 import { isSubmitKey } from "@/lib/keyboard-shortcuts";
-import { AiAssistPanel } from "@/components/ai-assist-panel";
 import { ReviewLinkChips } from "@/components/review-link-chips";
 import { reviewLinks } from "@/lib/review-links";
 import {
@@ -758,7 +757,6 @@ function DrawerBody({
               No description.
             </div>
           )}
-          {!editing && !readOnly && <AiAssistPanel bead={bead} />}
         </Section>
 
         {links.length > 0 && (

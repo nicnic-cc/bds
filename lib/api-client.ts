@@ -45,13 +45,6 @@ export interface InsightsData {
   hasEvents: boolean;
 }
 
-export interface AssistResult {
-  description: string;
-  acceptance: string;
-  labels: string[];
-  duplicates: { id: string; title: string; reason: string }[];
-}
-
 export interface ProjectInfo {
   id: string;
   name: string;
@@ -181,9 +174,6 @@ export const api = {
 
   insights: (projectId: string, days: number) =>
     request<InsightsData>(`${base(projectId)}/insights?days=${days}`),
-
-  assist: (projectId: string, id: string) =>
-    request<AssistResult>(`${base(projectId)}/beads/${enc(id)}/assist`, { method: "POST" }),
 
   // Act on a "Needs You" (human-labelled) bead, mirroring `bd human`.
   human: {

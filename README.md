@@ -244,8 +244,6 @@ Container limitations:
 - The image has no `git`, so Dolt remote sync (`refs/dolt/data`) and `bd init`
   don't work inside it — run those on the host. UI edits (create/update/close)
   work fine; they just won't auto-push until you sync from the host.
-- **Refine with AI** shells out to the Claude Code CLI, which isn't bundled;
-  the button shows an error in the container.
 - The bundled `bd` version is pinned in the Dockerfile (`ARG BD_VERSION`);
   override with `--build-arg BD_VERSION=<version>` to match your host.
 - Opening the container as `http://localhost:3000` or by IP works as-is; to use
