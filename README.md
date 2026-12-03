@@ -203,6 +203,30 @@ Scripts and tools that call the API at `localhost` or an IP address are
 unaffected; only browser requests carry the `Origin` header that the
 cross-site check looks at.
 
+### Install as an app (PWA)
+
+bds ships a web app manifest and 192 and 512 pixel icons, so a browser can
+install it as a standalone window. There is no service worker and no offline
+mode. An installed bds still needs the server.
+
+Install needs a secure origin. Open bds at `http://localhost:<port>` on the
+machine running it, or through an HTTPS reverse proxy. A plain HTTP address on
+the LAN is not a secure origin, so browsers do not offer install.
+
+Behind a reverse proxy, keep the browser's `Host` header and send
+`X-Forwarded-Proto: https`. Start bds with the public hostname:
+
+```bash
+SCOTTY_ALLOWED_HOSTS=tracker.example.com scotty
+```
+
+The app has no authentication. Anyone who reaches the URL can read and write
+your beads or browse the server filesystem through the folder picker. Put an
+access gate at the proxy before sharing it. `BEADS_FS_ROOT` narrows the folder
+picker only, and `SCOTTY_READ_ONLY` is a viewing preference, not access control.
+
+On iOS, use Share → Add to Home Screen.
+
 ### Docker
 
 ```bash
