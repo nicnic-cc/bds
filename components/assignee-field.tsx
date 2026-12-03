@@ -2,6 +2,7 @@
 import * as React from "react";
 import { useApp } from "@/components/app-context";
 import { Icon } from "@/components/icons";
+import { Combobox } from "@/components/ui/combobox";
 import { useUpdateBead } from "@/hooks/use-beads";
 import { avatarColor, initials } from "@/lib/beads-view";
 import type { Bead } from "@/lib/schema";
@@ -13,7 +14,6 @@ export function AssigneeField({ bead }: { bead: Bead }) {
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const submitting = React.useRef(false);
-  const listId = React.useId();
   const suggestions = Array.from(new Set(
     [meta?.humanActor, ...beads.map(b => b.assignee)]
       .map(name => name?.trim()).filter((name): name is string => !!name),
@@ -36,14 +36,12 @@ export function AssigneeField({ bead }: { bead: Bead }) {
       <span className="text-[11px] font-[550] uppercase tracking-[.03em] text-[var(--text-3)]">Assignee</span>
       {editing ? (
         <div className="flex flex-col gap-2">
-          <input
+          <Combobox
             autoFocus
-            aria-label="Assignee"
-            placeholder="Unassigned"
-            list={listId}
             value={draft}
-            disabled={readOnly || update.isPending}
-            onChange={event => setDraft(event.target.value)}
+            onChange={setDraft}
+            items={suggestions.map(name => ({ value: name, label: name }))}
+            onSelect={option => setDraft(option.value)}
             onKeyDown={event => {
               if (event.key === "Enter") {
                 event.preventDefault();
@@ -55,9 +53,10 @@ export function AssigneeField({ bead }: { bead: Bead }) {
                 setEditing(false);
               }
             }}
-            className="h-9 w-full min-w-0 rounded-[9px] border border-border bg-[var(--surface-2)] px-[10px] text-[13px] outline-none focus:border-[var(--brand)]"
+            ariaLabel="Assignee"
+            placeholder="Unassigned"
+            disabled={readOnly || update.isPending}
           />
-          <datalist id={listId}>{suggestions.map(name => <option key={name} value={name} />)}</datalist>
           <span className="text-[11px] text-[var(--text-3)]">Choose or type a name. Leave blank to unassign.</span>
           <div className="flex gap-2">
             <button type="button" aria-label="Save assignee" disabled={readOnly || update.isPending} onClick={save} className="rounded-lg bg-[var(--brand)] px-3 py-1 text-[12px] text-white">Save</button>

@@ -14,6 +14,7 @@ import { useCreateBead, beadsKey } from "@/hooks/use-beads";
 import { useImageDrop } from "@/hooks/use-image-drop";
 import { useResizableWidth } from "@/hooks/use-resizable-width";
 import { DescriptionContent, hasImageRef } from "@/components/description-content";
+import { Combobox } from "@/components/ui/combobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api } from "@/lib/api-client";
 import { prioLabel, typeLabel } from "@/lib/beads-view";
@@ -130,7 +131,6 @@ function CreateForm({
 
   // Display text for the parent picker. Seeded from an incoming preset (e.g.
   // "Add subtask" / "Add child to this epic") so the field shows what it holds.
-  const parentListId = `parents-${React.useId()}`;
   const [parentDraft, setParentDraft] = React.useState(() => {
     if (!parent) return "";
     const b = beads.find((x) => x.id === parent);
@@ -414,32 +414,35 @@ function CreateForm({
               </SelectContent>
             </Select>
           </label>
-          <label className="flex flex-col gap-[6px]">
+          <div className="flex flex-col gap-[6px]">
             <span className={labelClass}>Parent</span>
-            {/* A datalist-backed input rather than a bare <select>: the option
-                list is now every open bead, which is far too long to scan. The
-                visible text is "<id> · <title> (<type>)" and the id is parsed
-                back out on change, so similar titles stay distinguishable. */}
-            <input
-              list={parentListId}
+            {/* Every open bead is too long to scan in a select, so this is a
+                searchable combobox. The label keeps "<id> · <title>" so similar
+                titles stay distinguishable, and the id is what gets saved. */}
+            <Combobox
               value={parentDraft}
-              onChange={(e) => {
-                const v = e.target.value;
+              onChange={(v) => {
                 setParentDraft(v);
                 const id = v.split(" · ")[0].trim();
                 set("parent", parentOptions.some((b) => b.id === id) ? id : "");
               }}
+              items={parentOptions.map((b) => ({
+                value: b.id,
+                label: `${b.id} · ${b.title}`,
+                hint: typeLabel(b.issue_type),
+              }))}
+              onSelect={(option) => {
+                setParentDraft(option.label);
+                set("parent", option.value);
+              }}
+              ariaLabel="Parent"
               placeholder="No parent — type to search…"
-              className={`${selectClass} cursor-text`}
+              openOnFocus={false}
+              emptyLabel="No matching bead."
+              className="w-full"
+              inputClassName={`${selectClass} cursor-text`}
             />
-            <datalist id={parentListId}>
-              {parentOptions.map((b) => (
-                <option key={b.id} value={`${b.id} · ${b.title}`}>
-                  {typeLabel(b.issue_type)}
-                </option>
-              ))}
-            </datalist>
-          </label>
+          </div>
         </div>
 
         <label className="flex flex-col gap-[6px]">

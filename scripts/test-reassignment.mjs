@@ -71,14 +71,15 @@ try {
   const comment = drawer.getByPlaceholder(/^Comment as/);
   await comment.fill("Keep this comment draft through reassignment.");
 
-  // Names offered by the datalist are useful defaults, but do not constrain assignment.
+  // Names offered by the combobox are useful defaults, but do not constrain assignment.
   await change().click();
   await editor().waitFor();
   assert.equal(await editor().getAttribute("placeholder"), "Unassigned");
-  const suggestions = await editor().evaluate((input) => [...(input.list?.options ?? [])].map((option) => option.value));
-  assert.ok(suggestions.includes("Alice"), "existing assignees are suggested");
-  assert.ok(suggestions.includes("Bob"), "every fixture assignee is suggested");
-  assert.ok(suggestions.includes("reviewer"), "the current human actor is suggested");
+  const suggestion = (name) => page.getByRole("option", { name, exact: true });
+  await editor().fill("");
+  assert.equal(await suggestion("Alice").count(), 1, "existing assignees are suggested");
+  assert.equal(await suggestion("Bob").count(), 1, "every fixture assignee is suggested");
+  assert.equal(await suggestion("reviewer").count(), 1, "the current human actor is suggested");
   await editor().fill("New Agent");
   await editor().press("Enter");
   await save().waitFor({ state: "detached" });
