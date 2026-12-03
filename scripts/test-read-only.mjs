@@ -87,7 +87,7 @@ try {
   assert.equal(await banner.evaluate((e) => getComputedStyle(e).color), "rgb(255, 255, 255)");
   assert.ok((await banner.boundingBox()).height > small);
   await page.getByRole("button", { name: "Board", exact: true }).click();
-  assert.equal(await page.getByRole("button", { name: "New", exact: true }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "New bead", exact: true }).count(), 0);
   await page.locator("article").first().click();
   assert.equal(await page.getByRole('dialog').getByRole('combobox', { name: 'Status' }).isDisabled(), true);
   assert.equal(await page.getByLabel("Add label", { exact: true }).isDisabled(), true);
@@ -117,7 +117,7 @@ try {
   assert.equal((await unlocked.json()).code, "unknown_project");
   assert.equal((await write(other)).status(), 403, "Other browser sessions must remain read-only");
   await page.reload();
-  await page.getByRole("button", { name: "New", exact: true }).waitFor();
+  await page.getByRole("button", { name: "New bead", exact: true }).waitFor();
   await page.locator("article").first().click();
   const draft = page.getByPlaceholder(/^Comment as/);
   await draft.fill("Keep this draft if saving fails");

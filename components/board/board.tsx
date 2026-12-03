@@ -280,11 +280,12 @@ export function Board() {
             {!readOnly && (
               <button
                 onClick={() => openCreate()}
-                className={`flex h-9 flex-shrink-0 items-center gap-[6px] rounded-[9px] px-[14px] text-[13px] font-[550] text-white ${searchOpen ? "max-md:hidden" : ""}`}
+                aria-label="New bead"
+                title="New bead"
+                className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[9px] text-white ${searchOpen ? "max-md:hidden" : ""}`}
                 style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
               >
                 <Icon name="plus" size={15} />
-                <span>New</span>
               </button>
             )}
           </>

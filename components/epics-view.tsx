@@ -148,11 +148,12 @@ export function EpicsView({
             <button
               disabled={readOnly}
               onClick={() => openCreate({ type: "epic" })}
-              className="flex h-9 items-center gap-[6px] rounded-[9px] px-[14px] text-[13px] font-[550] text-white"
+              aria-label="New epic"
+              title="New epic"
+              className="flex h-9 w-9 items-center justify-center rounded-[9px] text-white"
               style={{ background: "var(--brand)" }}
             >
               <Icon name="plus" size={15} />
-              <span>New epic</span>
             </button>
           </>
         }
