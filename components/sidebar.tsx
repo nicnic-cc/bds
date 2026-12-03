@@ -41,11 +41,11 @@ export function Sidebar({
       className={cn(
         mobile
           ? "flex h-full w-full min-w-0 flex-col overflow-y-auto border-0 bg-[var(--surface)] p-[18px_14px]"
-          : "relative hidden flex-shrink-0 flex-col border-r border-border bg-[var(--surface)] p-[18px_14px] md:flex",
+          : "relative hidden flex-shrink-0 flex-col border-r border-border bg-[var(--surface)] px-[14px] pb-[18px] pt-[16px] md:flex",
       )}
     >
       {!mobile && <ResizeHandle label="Resize sidebar" onPointerDown={startResize} className="right-0" />}
-      <div className="flex items-center gap-[10px] px-2 pb-[18px] pt-1">
+      <div className="flex items-center gap-[10px] px-2 pb-[32px] pt-1">
         <div
           className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-[9px] text-white"
           style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
