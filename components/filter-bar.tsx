@@ -53,26 +53,8 @@ export function FilterBar({
   };
 
   return (
-    <>
-      <div className="relative h-9 min-w-9 max-w-[280px] flex-1">
-        <label className="absolute inset-y-0 left-0 z-10 flex w-full cursor-text items-center gap-[7px] overflow-hidden rounded-[9px] border border-border bg-[var(--surface-2)] px-[11px] transition-[width] duration-150 focus-within:z-30 focus-within:w-[280px] focus-within:shadow-lg">
-          <Icon
-            name="search"
-            size={15}
-            className={`flex-shrink-0 ${filters.search.trim() ? "text-[var(--brand)]" : "text-[var(--text-3)]"}`}
-          />
-          <input
-            data-search
-            value={filters.search}
-            onChange={(e) => set({ search: e.target.value })}
-            placeholder="Search beads…  (/)"
-            className="w-full min-w-0 border-none bg-transparent text-[13px] text-[var(--text)] outline-none"
-          />
-        </label>
-      </div>
-
-      <div className="flex items-center gap-[7px]">
-        <MultiSelectFilter
+    <div className="flex min-w-0 items-center gap-[7px] overflow-x-auto pb-0.5 [scrollbar-width:none] md:flex-1 md:pb-0">
+      <MultiSelectFilter
           label="Status"
           options={BEAD_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))}
           selected={filters.status}
@@ -144,6 +126,74 @@ export function FilterBar({
             <span>Clear · {active}</span>
           </button>
         )}
+    </div>
+  );
+}
+
+/**
+ * Search input shared by the Board and List headers. Desktop shows it inline.
+ * Phones show a square icon that expands it across the header row, so the
+ * search does not cost a row of height.
+ */
+export function FilterSearch({
+  value,
+  onChange,
+  open,
+  onOpenChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+  const filled = value.trim().length > 0;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Search beads"
+        onClick={() => onOpenChange(true)}
+        className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[9px] border border-border bg-[var(--surface-2)] md:hidden ${
+          filled ? "text-[var(--brand)]" : "text-[var(--text-2)]"
+        } ${open ? "hidden" : ""}`}
+      >
+        <Icon name="search" size={15} />
+      </button>
+
+      <div
+        className={`relative ${open ? "min-w-0 flex-1" : "hidden"} md:block md:max-w-[200px] md:flex-1`}
+      >
+        <label className="flex h-9 w-full items-center gap-[7px] overflow-hidden rounded-[9px] border border-border bg-[var(--surface-2)] px-[11px]">
+          <Icon
+            name="search"
+            size={15}
+            className={`flex-shrink-0 ${filled ? "text-[var(--brand)]" : "text-[var(--text-3)]"}`}
+          />
+          <input
+            ref={inputRef}
+            data-search
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") onOpenChange(false);
+            }}
+            placeholder="Search beads…  (/)"
+            className="w-full min-w-0 border-none bg-transparent pr-7 text-[16px] text-[var(--text)] outline-none md:text-[13px]"
+          />
+        </label>
+        <button
+          type="button"
+          aria-label="Close search"
+          onClick={() => onOpenChange(false)}
+          className="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-3)] md:hidden"
+        >
+          <Icon name="x" size={14} />
+        </button>
       </div>
     </>
   );
