@@ -4,6 +4,7 @@ import { GateApproval } from "@/components/gate-approval";
 import { useApp } from "@/components/app-context";
 import { useRespondHuman, useDismissHuman } from "@/hooks/use-beads";
 import { Icon, typeIconName } from "@/components/icons";
+import { ViewHeader } from "@/components/view-header";
 import { OriginBadge } from "@/components/board/bead-card";
 import { beadOrigin } from "@/lib/attribution";
 import {
@@ -40,13 +41,10 @@ export function NeedsYouView() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 border-b border-border px-6 py-4">
-        <Icon name="user" size={18} className="text-[var(--text-2)]" />
-        <h1 className="text-[15px] font-[650]">Needs You</h1>
-        <span className="text-[12px] text-[var(--text-3)]">
-          · {total === 0 ? "nothing waiting" : `${total} waiting on you`}
-        </span>
-      </div>
+      <ViewHeader
+        title="Needs You"
+        subtitle={total === 0 ? "nothing waiting" : `${total} waiting on you`}
+      />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
         {total === 0 ? (
           <div className="p-10 text-center text-[13px] text-[var(--text-3)]">

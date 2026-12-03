@@ -166,7 +166,7 @@ export function FilterSearch({
       </button>
 
       <div
-        className={`relative ${open ? "min-w-0 flex-1" : "hidden"} md:block md:max-w-[200px] md:flex-1`}
+        className={`relative ${open ? "min-w-0 flex-1" : "hidden"} md:order-2 md:block md:w-[200px] md:flex-none`}
       >
         <label className="flex h-9 w-full items-center gap-[7px] overflow-hidden rounded-[9px] border border-border bg-[var(--surface-2)] px-[11px]">
           <Icon

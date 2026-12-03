@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { Icon, typeIconName } from "@/components/icons";
+import { ViewHeader } from "@/components/view-header";
 import { OriginBadge, PriorityChip } from "@/components/board/bead-card";
 import { useApp } from "@/components/app-context";
 import { beadOrigin, originTitle } from "@/lib/attribution";
@@ -125,33 +126,37 @@ export function EpicsView({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-shrink-0 items-center gap-3 border-b border-border bg-[var(--surface)] p-[14px_22px]">
-        <div className="flex-1">
-          <h1 className="m-0 text-base font-[650] tracking-[-.01em]">Epics</h1>
-          <span className="text-[11.5px] text-[var(--text-3)]">
+      <ViewHeader
+        title="Epics"
+        subtitle={
+          <>
             {epics.length}
             {hideClosed && allEpics.length !== epics.length ? ` of ${allEpics.length}` : ""} epics ·
             progress = closed ÷ children
-          </span>
-        </div>
-        <button
-          onClick={() => setHideClosed((v) => !v)}
-          title={hideClosed ? "Show closed epics and children" : "Hide closed epics and children"}
-          className="flex h-9 items-center gap-[7px] rounded-[9px] border border-border bg-[var(--surface-2)] px-[12px] text-[12.5px] font-[550] text-[var(--text-2)] hover:bg-[var(--surface-3)]"
-        >
-          <Icon name={hideClosed ? "check" : "x"} size={14} />
-          <span>{hideClosed ? "Show Closed" : "Hide Closed"}</span>
-        </button>
-        <button
-          disabled={readOnly}
-          onClick={() => openCreate({ type: "epic" })}
-          className="flex h-9 items-center gap-[6px] rounded-[9px] px-[14px] text-[13px] font-[550] text-white"
-          style={{ background: "var(--brand)" }}
-        >
-          <Icon name="plus" size={15} />
-          <span>New epic</span>
-        </button>
-      </header>
+          </>
+        }
+        actions={
+          <>
+            <button
+              onClick={() => setHideClosed((v) => !v)}
+              title={hideClosed ? "Show closed epics and children" : "Hide closed epics and children"}
+              className="flex h-9 items-center gap-[7px] rounded-[9px] border border-border bg-[var(--surface-2)] px-[12px] text-[12.5px] font-[550] text-[var(--text-2)] hover:bg-[var(--surface-3)]"
+            >
+              <Icon name={hideClosed ? "check" : "x"} size={14} />
+              <span>{hideClosed ? "Show Closed" : "Hide Closed"}</span>
+            </button>
+            <button
+              disabled={readOnly}
+              onClick={() => openCreate({ type: "epic" })}
+              className="flex h-9 items-center gap-[6px] rounded-[9px] px-[14px] text-[13px] font-[550] text-white"
+              style={{ background: "var(--brand)" }}
+            >
+              <Icon name="plus" size={15} />
+              <span>New epic</span>
+            </button>
+          </>
+        }
+      />
 
       <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[20px_22px] pb-[calc(20px+env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-[880px] flex-col gap-[14px]">

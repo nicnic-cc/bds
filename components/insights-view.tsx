@@ -13,6 +13,7 @@ import {
   Legend,
 } from "recharts";
 import { useApp } from "@/components/app-context";
+import { ViewHeader } from "@/components/view-header";
 import { useInsights } from "@/hooks/use-beads";
 import type { InsightsData } from "@/lib/api-client";
 
@@ -43,33 +44,36 @@ export function InsightsView() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-6 py-4">
-        <h1 className="text-[15px] font-[650]">Insights</h1>
-        <span className="text-[12px] text-[var(--text-3)]">· flow metrics, human vs agent</span>
-        <span className="flex-1" />
-        <label className="flex items-center gap-[6px] text-[12px] text-[var(--text-2)]">
-          <input
-            type="checkbox"
-            checked={split}
-            onChange={(e) => setSplit(e.target.checked)}
-            style={{ accentColor: "var(--brand)" }}
-          />
-          Split by human/agent
-        </label>
-        <div className="flex overflow-hidden rounded-[8px] border border-border">
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              onClick={() => setDays(r)}
-              className={`px-[10px] py-[5px] text-[12px] ${
-                days === r ? "bg-[var(--brand)] text-white" : "bg-[var(--surface-2)] text-[var(--text-2)]"
-              }`}
-            >
-              {r}d
-            </button>
-          ))}
-        </div>
-      </div>
+      <ViewHeader
+        title="Insights"
+        subtitle="flow metrics, human vs agent"
+        actions={
+          <>
+            <label className="flex items-center gap-[6px] text-[12px] text-[var(--text-2)]">
+              <input
+                type="checkbox"
+                checked={split}
+                onChange={(e) => setSplit(e.target.checked)}
+                style={{ accentColor: "var(--brand)" }}
+              />
+              Split by human/agent
+            </label>
+            <div className="flex h-9 overflow-hidden rounded-[9px] border border-border">
+              {RANGES.map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setDays(r)}
+                  className={`h-9 px-[10px] text-[12px] ${
+                    days === r ? "bg-[var(--brand)] text-white" : "bg-[var(--surface-2)] text-[var(--text-2)]"
+                  }`}
+                >
+                  {r}d
+                </button>
+              ))}
+            </div>
+          </>
+        }
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-[calc(20px+env(safe-area-inset-bottom))]">
         {isLoading && !data ? (

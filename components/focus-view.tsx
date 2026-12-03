@@ -2,6 +2,7 @@
 import * as React from "react";
 import { useApp } from "@/components/app-context";
 import { Icon, typeIconName } from "@/components/icons";
+import { ViewHeader } from "@/components/view-header";
 import { PriorityChip } from "@/components/board/bead-card";
 import { isBlocked, blockingDeps, fmtStamp, fmtStampTitle, typeColor, catColor } from "@/lib/beads-view";
 import type { Bead } from "@/lib/schema";
@@ -135,46 +136,51 @@ export function FocusView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-shrink-0 flex-wrap items-center gap-3 border-b border-border bg-[var(--surface)] p-[14px_22px]">
-        <div className="mr-1 flex flex-col gap-px">
-          <h1 className="m-0 text-base font-[650] tracking-[-.01em]">Focus</h1>
-          <span className="text-[11.5px] text-[var(--text-3)]">
+      <ViewHeader
+        title="Focus"
+        subtitle={
+          <>
             what&rsquo;s happening now · {inFlight.length} in flight · {blocked.length} blocked ·{" "}
             {nextUp.length} next up
-          </span>
-        </div>
-        <span className="flex-1" />
-        <label className="flex items-center gap-2 text-[12px] text-[var(--text-2)]">
-          Group by
-          <select value={groupBy} onChange={e => setGroupBy(e.target.value === "assignee" ? "assignee" : "none")}
-            className="h-8 rounded-[8px] border border-border bg-[var(--surface-2)] px-2 text-[var(--text)]">
-            <option value="none">None</option>
-            <option value="assignee">Assignee</option>
-          </select>
-        </label>
-        <button aria-pressed={showRecent} onClick={() => { setShowRecent(!showRecent); setShowAllRecent(false); }}
-          className="h-8 rounded-[8px] border border-border px-3 text-[12px] aria-pressed:border-[var(--brand)] aria-pressed:bg-[var(--brand-weak)] aria-pressed:text-[var(--brand)]">
-          Recently finished
-        </button>
-        {prefix && lanes.length > 0 && (
-          <div className="flex flex-wrap items-center gap-[6px]">
-            <LaneChip label="All" selected={selectedLane === null} onClick={() => setLane(null)} />
-            {lanes.map((l) => (
+          </>
+        }
+        actions={
+          <>
+            <label className="flex items-center gap-2 text-[12px] text-[var(--text-2)]">
+              Group by
+              <select value={groupBy} onChange={e => setGroupBy(e.target.value === "assignee" ? "assignee" : "none")}
+                className="h-9 rounded-[9px] border border-border bg-[var(--surface-2)] px-2 text-[var(--text)]">
+                <option value="none">None</option>
+                <option value="assignee">Assignee</option>
+              </select>
+            </label>
+            <button aria-pressed={showRecent} onClick={() => { setShowRecent(!showRecent); setShowAllRecent(false); }}
+              className="h-9 rounded-[9px] border border-border px-3 text-[12px] aria-pressed:border-[var(--brand)] aria-pressed:bg-[var(--brand-weak)] aria-pressed:text-[var(--brand)]">
+              Recently finished
+            </button>
+          </>
+        }
+        toolbar={
+          prefix && lanes.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-[6px]">
+              <LaneChip label="All" selected={selectedLane === null} onClick={() => setLane(null)} />
+              {lanes.map((l) => (
+                <LaneChip
+                  key={l}
+                  label={l}
+                  selected={selectedLane === l}
+                  onClick={() => setLane(selectedLane === l ? null : l)}
+                />
+              ))}
               <LaneChip
-                key={l}
-                label={l}
-                selected={selectedLane === l}
-                onClick={() => setLane(selectedLane === l ? null : l)}
+                label="unlabeled"
+                selected={selectedLane === ""}
+                onClick={() => setLane(selectedLane === "" ? null : "")}
               />
-            ))}
-            <LaneChip
-              label="unlabeled"
-              selected={selectedLane === ""}
-              onClick={() => setLane(selectedLane === "" ? null : "")}
-            />
-          </div>
-        )}
-      </header>
+            </div>
+          ) : undefined
+        }
+      />
 
       {showRecent && (
         <div className="flex flex-shrink-0 flex-wrap items-center gap-3 border-b border-border px-[22px] py-2 text-[12px] text-[var(--text-2)]">

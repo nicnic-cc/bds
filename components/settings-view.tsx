@@ -3,6 +3,7 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Icon } from "@/components/icons";
+import { ViewHeader } from "@/components/view-header";
 import { useTheme } from "@/components/theme-provider";
 import { THEMES } from "@/lib/themes";
 import { useApp } from "@/components/app-context";
@@ -28,12 +29,10 @@ export function SettingsView() {
     : "loading";
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex-shrink-0 border-b border-border bg-[var(--surface)] p-[14px_22px]">
-        <h1 className="m-0 text-base font-[650] tracking-[-.01em]">Settings</h1>
-        <span className="text-[11.5px] text-[var(--text-3)]">
-          Local config · stored under the OS config dir, not in beads
-        </span>
-      </header>
+      <ViewHeader
+        title="Settings"
+        subtitle="Local config · stored under the OS config dir, not in beads"
+      />
       <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[24px_22px] pb-[calc(24px+env(safe-area-inset-bottom))]">
         <div className="mx-auto mb-[18px] flex max-w-[620px] flex-col gap-[18px]"><ViewerModeSetting /><DefaultViewSetting /></div>
         {data ? (

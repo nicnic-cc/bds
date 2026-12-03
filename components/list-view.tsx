@@ -21,6 +21,7 @@ import { useApp } from "@/components/app-context";
 import { PriorityChip, OriginBadge } from "@/components/board/bead-card";
 import { CopyableId } from "@/components/copyable-id";
 import { FilterBar, FilterSearch } from "@/components/filter-bar";
+import { ViewHeader } from "@/components/view-header";
 import { useOrder, useSetOrder } from "@/hooks/use-order";
 import { useSetStatus } from "@/hooks/use-beads";
 import { useUrlFilters } from "@/hooks/use-url-filters";
@@ -163,36 +164,38 @@ export function ListView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-shrink-0 flex-col gap-2.5 border-b border-border bg-[var(--surface)] p-[10px_16px] md:flex-row md:items-center md:gap-3 md:p-[14px_22px]">
-        <div className="flex min-w-0 items-center gap-2 md:contents">
-          <div className={`mr-1 flex min-w-0 flex-1 flex-col gap-px md:flex-none ${searchOpen ? "max-md:hidden" : ""}`}>
-            <h1 className="m-0 text-base font-[650] tracking-[-.01em]">List</h1>
-            <span className="truncate text-[11.5px] text-[var(--text-3)]">
-              {rows.length} beads
-              <span className="hidden md:inline"> · drag to set run-order</span>
-            </span>
-          </div>
-
+      <ViewHeader
+        title="List"
+        titleHidden={searchOpen}
+        subtitle={
+          <>
+            {rows.length} beads
+            <span className="hidden md:inline"> · drag to set run-order</span>
+          </>
+        }
+        search={
           <FilterSearch
             value={filters.search}
             onChange={(v) => setFilters({ ...filters, search: v })}
             open={searchOpen}
             onOpenChange={setSearchOpen}
           />
-
-          {!readOnly && (
-            <button
-              onClick={() => openCreate()}
-              className={`ml-auto flex h-9 flex-shrink-0 items-center gap-[6px] rounded-[9px] px-[14px] text-[13px] font-[550] text-white md:order-3 ${searchOpen ? "max-md:hidden" : ""}`}
-              style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
-            >
-              <Icon name="plus" size={15} />
-              <span>New</span>
-            </button>
-          )}
-        </div>
-
-        <div className="min-w-0 md:order-2 md:flex-1">
+        }
+        actions={
+          <>
+            {!readOnly && (
+              <button
+                onClick={() => openCreate()}
+                className={`flex h-9 flex-shrink-0 items-center gap-[6px] rounded-[9px] px-[14px] text-[13px] font-[550] text-white ${searchOpen ? "max-md:hidden" : ""}`}
+                style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
+              >
+                <Icon name="plus" size={15} />
+                <span>New</span>
+              </button>
+            )}
+          </>
+        }
+        toolbar={
           <FilterBar
             filters={filters}
             onChange={setFilters}
@@ -202,8 +205,8 @@ export function ListView() {
             onShowArchived={setShowArchived}
             onClearAllAction={clearFilters}
           />
-        </div>
-      </header>
+        }
+      />
 
       <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[12px_22px] pb-[calc(12px+env(safe-area-inset-bottom))]">
         {loading && beads.length === 0 ? (

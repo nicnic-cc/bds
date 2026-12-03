@@ -14,6 +14,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Icon, typeIconName } from "@/components/icons";
+import { ViewHeader } from "@/components/view-header";
 import { useApp } from "@/components/app-context";
 import { useAddDep } from "@/hooks/use-beads";
 import { catColor, typeColor, childrenOf } from "@/lib/beads-view";
@@ -306,10 +307,10 @@ export function GraphView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-shrink-0 flex-wrap items-center gap-3 border-b border-border bg-[var(--surface)] p-[14px_22px]">
-        <div className="flex-1">
-          <h1 className="m-0 text-base font-[650] tracking-[-.01em]">Dependency graph</h1>
-          <span className="text-[11.5px] text-[var(--text-3)]">
+      <ViewHeader
+        title="Dependency graph"
+        subtitle={
+          <>
             {effectiveEpicId
               ? spotlight
                 ? "Left → right: prerequisite → dependent · select to spotlight active blocking chains; double-click for details"
@@ -330,60 +331,66 @@ export function GraphView() {
                 </span>
               </>
             )}
-          </span>
-        </div>
-        <select
-          aria-label="Graph scope"
-          value={effectiveEpicId}
-          onChange={(event) => {
-            setEpicId(event.target.value);
-            setFocusId(null);
-          }}
-          title="Scope the graph to an epic and its descendants"
-          className="h-9 max-w-[280px] flex-shrink-0 cursor-pointer rounded-[9px] border border-border bg-[var(--surface-2)] px-[10px] text-[12.5px] font-[550] text-[var(--text-2)] outline-none hover:bg-[var(--surface-3)]"
-        >
-          <option value="">All beads</option>
-          {epics.map((epic) => (
-            <option key={epic.id} value={epic.id}>
-              {epic.id} · {epic.title}
-            </option>
-          ))}
-        </select>
-        <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[var(--text-2)]">
-          <input type="checkbox" checked={spotlight} className="accent-[var(--brand)]"
-            onChange={e => { setSpotlight(e.target.checked); setFocusId(null); }} />
-          Spotlight dependencies
-        </label>
-        <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[var(--text-2)]">
-          <input
-            type="checkbox"
-            checked={liveOnly}
-            onChange={(e) => { setLiveOnly(e.target.checked); setFocusId(null); }}
-            className="accent-[var(--brand)]"
-          />
-          Live dependencies only
-        </label>
-        <button
-          onClick={center}
-          title="Center the graph on all issues"
-          className="flex h-9 flex-shrink-0 items-center gap-[6px] rounded-[9px] border border-border bg-[var(--surface-2)] px-[12px] text-[12.5px] font-[550] text-[var(--text-2)] hover:bg-[var(--surface-3)]"
-        >
-          <Icon name="target" size={15} />
-          <span>Center</span>
-        </button>
-        {spotlight && (
-          <div className="flex h-9 basis-full items-center">
-            {focus && focusId ? (
-              <button onClick={() => setFocusId(null)} title="Clear the dependency spotlight"
-                className="flex h-9 items-center gap-2 rounded-[9px] bg-[var(--brand-weak)] px-3 text-[12px] text-[var(--brand)]">
-                <span className="font-mono">{focusId}</span>
-                <span>{focus.up} upstream · {focus.down} downstream</span>
-                <Icon name="x" size={13} />
-              </button>
-            ) : <span className="text-[12px] text-[var(--text-3)]">Choose a bead to highlight its blocking chains.</span>}
-          </div>
-        )}
-      </header>
+          </>
+        }
+        actions={
+          <>
+            <select
+              aria-label="Graph scope"
+              value={effectiveEpicId}
+              onChange={(event) => {
+                setEpicId(event.target.value);
+                setFocusId(null);
+              }}
+              title="Scope the graph to an epic and its descendants"
+              className="h-9 max-w-[280px] flex-shrink-0 cursor-pointer rounded-[9px] border border-border bg-[var(--surface-2)] px-[10px] text-[12.5px] font-[550] text-[var(--text-2)] outline-none hover:bg-[var(--surface-3)]"
+            >
+              <option value="">All beads</option>
+              {epics.map((epic) => (
+                <option key={epic.id} value={epic.id}>
+                  {epic.id} · {epic.title}
+                </option>
+              ))}
+            </select>
+            <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[var(--text-2)]">
+              <input type="checkbox" checked={spotlight} className="accent-[var(--brand)]"
+                onChange={e => { setSpotlight(e.target.checked); setFocusId(null); }} />
+              Spotlight dependencies
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[var(--text-2)]">
+              <input
+                type="checkbox"
+                checked={liveOnly}
+                onChange={(e) => { setLiveOnly(e.target.checked); setFocusId(null); }}
+                className="accent-[var(--brand)]"
+              />
+              Live dependencies only
+            </label>
+            <button
+              onClick={center}
+              title="Center the graph on all issues"
+              className="flex h-9 flex-shrink-0 items-center gap-[6px] rounded-[9px] border border-border bg-[var(--surface-2)] px-[12px] text-[12.5px] font-[550] text-[var(--text-2)] hover:bg-[var(--surface-3)]"
+            >
+              <Icon name="target" size={15} />
+              <span>Center</span>
+            </button>
+          </>
+        }
+        toolbar={
+          spotlight ? (
+            <div className="flex h-9 items-center">
+              {focus && focusId ? (
+                <button onClick={() => setFocusId(null)} title="Clear the dependency spotlight"
+                  className="flex h-9 items-center gap-2 rounded-[9px] bg-[var(--brand-weak)] px-3 text-[12px] text-[var(--brand)]">
+                  <span className="font-mono">{focusId}</span>
+                  <span>{focus.up} upstream · {focus.down} downstream</span>
+                  <Icon name="x" size={13} />
+                </button>
+              ) : <span className="text-[12px] text-[var(--text-3)]">Choose a bead to highlight its blocking chains.</span>}
+            </div>
+          ) : undefined
+        }
+      />
       <div className="relative min-h-0 flex-1">
         <SpotlightContext.Provider value={spotlightContext}>
         <ReactFlow
