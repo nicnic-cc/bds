@@ -7,20 +7,23 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { useProjects } from "@/hooks/use-projects";
 import { FolderBrowserModal } from "@/components/folder-browser-modal";
+import { cn } from "@/lib/utils";
 
 export function ProjectSwitcher({
   projectId,
   live,
+  mobile = false,
   onNavigate,
 }: {
   projectId: string;
   /** Whether the SSE change stream is connected. */
   live?: boolean;
+  /** Render larger type for the mobile navigation Sheet. */
+  mobile?: boolean;
   /** Allows a containing mobile navigation Sheet to close after routing. */
   onNavigate?: () => void;
 }) {
@@ -55,18 +58,21 @@ export function ProjectSwitcher({
         >
           {dot}
           <div className="min-w-0 flex-1 leading-[1.15]">
-            <div className="truncate text-[13px] font-[600] text-[var(--text)]">{currentName}</div>
-            <div className="text-[10.5px] text-[var(--text-3)]">
+            <div className={cn("truncate text-[13px] font-[600] text-[var(--text)]", mobile && "text-[14px]")}>{currentName}</div>
+            <div className={cn("text-[10.5px] text-[var(--text-3)]", mobile && "text-[11.5px]")}>
               {isLive ? "bd · live" : "bd · project"}
             </div>
           </div>
           <ChevronsUpDown size={14} className="flex-shrink-0 text-[var(--text-3)]" />
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent className="w-[210px]">
-          <DropdownMenuLabel>Switch project</DropdownMenuLabel>
-
-          {projects.length > 0 && <DropdownMenuSeparator />}
+        <DropdownMenuContent
+          className={cn(
+            "w-[210px]",
+            mobile &&
+              "w-[230px] [&_[data-slot=dropdown-menu-item]]:py-2 [&_[data-slot=dropdown-menu-item]]:text-[15px]",
+          )}
+        >
           {projects.map((p) => (
             <DropdownMenuItem key={p.id} onClick={() => { onNavigate?.(); router.push(`/p/${p.id}`); }}>
               <span

@@ -57,7 +57,7 @@ export function Sidebar({
         </div>
       </div>
 
-      <ProjectSwitcher projectId={projectId} live={live} onNavigate={onProjectNavigate} />
+      <ProjectSwitcher projectId={projectId} live={live} mobile={mobile} onNavigate={onProjectNavigate} />
 
 
       <nav className="flex flex-col gap-[2px]">
@@ -69,6 +69,7 @@ export function Sidebar({
               onClick={() => onView(n.key)}
               className={cn(
                 "flex w-full items-center gap-[10px] rounded-[9px] px-[10px] py-2 text-left text-[13.5px] transition-colors",
+                mobile && "py-2.5 text-[15px]",
                 active
                   ? "bg-[var(--brand-weak)] font-semibold text-[var(--brand)]"
                   : "font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]",
@@ -77,11 +78,16 @@ export function Sidebar({
               <Icon name={n.icon} size={17} className="flex-shrink-0" />
               <span className="flex-1">{n.label}</span>
               {n.key === "epics" && epicCount > 0 && (
-                <span className="font-mono text-[11px] text-[var(--text-3)]">{epicCount}</span>
+                <span className={cn("font-mono text-[11px] text-[var(--text-3)]", mobile && "text-[12px]")}>
+                  {epicCount}
+                </span>
               )}
               {n.key === "needsyou" && needsYouCount > 0 && (
                 <span
-                  className="min-w-[18px] rounded-full px-[6px] py-px text-center text-[11px] font-semibold text-white"
+                  className={cn(
+                    "min-w-[18px] rounded-full px-[6px] py-px text-center text-[11px] font-semibold text-white",
+                    mobile && "text-[12px]",
+                  )}
                   style={{ background: "var(--brand)" }}
                 >
                   {needsYouCount}
@@ -101,8 +107,8 @@ export function Sidebar({
             {initials(actor)}
           </div>
           <div className="flex-1 leading-[1.15]">
-            <div className="text-[12.5px] font-[550]">{actor}</div>
-            <div className="text-[11px] text-[var(--text-3)]">human actor</div>
+            <div className={cn("text-[12.5px] font-[550]", mobile && "text-[14px]")}>{actor}</div>
+            <div className={cn("text-[11px] text-[var(--text-3)]", mobile && "text-[12px]")}>human actor</div>
           </div>
         </div>
 
