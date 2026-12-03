@@ -214,9 +214,9 @@ export function AppShell({ projectId }: { projectId: string }) {
         openEpic,
       }}
     >
-      <div className="flex h-full flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] text-foreground text-sm">
+      <div className="flex h-full flex-col overflow-hidden bg-background text-foreground text-sm">
         <ReadOnlyBanner />
-        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-[var(--surface)] px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-[var(--surface)] px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] md:hidden">
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetTrigger
               type="button"

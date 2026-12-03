@@ -51,7 +51,7 @@ export function Column({
       <div
         ref={setNodeRef}
         className={cn(
-          "bd-scroll flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto overflow-x-hidden rounded-xl p-[4px_4px_14px] transition-[background,outline]",
+          "bd-scroll flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto overflow-x-hidden rounded-xl p-[4px_4px_14px] pb-[calc(14px+env(safe-area-inset-bottom))] transition-[background,outline]",
           dropTarget
             ? "bg-[var(--brand-weak)] outline-2 outline-dashed outline-[var(--brand)] -outline-offset-2"
             : "outline-2 outline-transparent",

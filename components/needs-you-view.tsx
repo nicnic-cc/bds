@@ -47,7 +47,7 @@ export function NeedsYouView() {
           · {total === 0 ? "nothing waiting" : `${total} waiting on you`}
         </span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
         {total === 0 ? (
           <div className="p-10 text-center text-[13px] text-[var(--text-3)]">
             🎉 Nothing needs you right now. Agents flag beads here with{" "}

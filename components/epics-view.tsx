@@ -153,7 +153,7 @@ export function EpicsView({
         </button>
       </header>
 
-      <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[20px_22px]">
+      <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[20px_22px] pb-[calc(20px+env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-[880px] flex-col gap-[14px]">
           {epics.map((e) => {
             const { closed, total, pct } = epicProgress(e.id, beads);

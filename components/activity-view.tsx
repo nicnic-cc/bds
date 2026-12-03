@@ -27,7 +27,7 @@ export function ActivityView() {
           · what humans and agents did, newest first
         </span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
         {isLoading && items.length === 0 ? (
           <div className="p-8 text-center text-[13px] text-[var(--text-3)]">Loading activity…</div>
         ) : items.length === 0 ? (

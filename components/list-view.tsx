@@ -184,7 +184,7 @@ export function ListView() {
         )}
       </header>
 
-      <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[12px_22px]">
+      <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[12px_22px] pb-[calc(12px+env(safe-area-inset-bottom))]">
         {loading && beads.length === 0 ? (
           <div className="text-[13px] text-[var(--text-3)]">Loading beads…</div>
         ) : rows.length === 0 ? (

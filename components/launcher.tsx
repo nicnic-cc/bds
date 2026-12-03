@@ -17,7 +17,7 @@ export function Launcher() {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-background text-foreground">
-      <header className="flex items-center gap-[12px] border-b border-border p-[20px_28px]">
+      <header className="flex items-center gap-[12px] border-b border-border p-[20px_28px] pt-[calc(env(safe-area-inset-top)+20px)]">
         <div
           className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] text-white"
           style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}

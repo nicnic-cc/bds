@@ -307,6 +307,22 @@ html[data-theme="rose-pine"] {
   }
 }
 
+/* Unlayered on purpose: it must beat the h-full utility on html and body.
+   iOS home-screen apps with viewport-fit=cover size percentage heights
+   without the safe-area insets and leave a gap at the bottom. 100vh includes
+   them (WebKit bug 254868). The body colour is also what iOS paints behind
+   the status bar, so it matches the mobile header; the shell covers the rest
+   with its own background. */
+@media (display-mode: standalone) {
+  html,
+  body {
+    height: 100vh;
+  }
+  body {
+    background-color: var(--surface);
+  }
+}
+
 /* custom scrollbars + animations from the design export */
 .bd-scroll::-webkit-scrollbar {
   width: 10px;

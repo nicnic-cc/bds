@@ -71,7 +71,7 @@ export function InsightsView() {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
+      <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-[calc(20px+env(safe-area-inset-bottom))]">
         {isLoading && !data ? (
           <div className="p-8 text-center text-[13px] text-[var(--text-3)]">Loading insights…</div>
         ) : !data ? (

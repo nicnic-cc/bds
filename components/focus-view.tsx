@@ -194,7 +194,7 @@ export function FocusView() {
           </div>
         </div>
       ) : (
-        <div className="bd-scroll min-h-0 flex-1 overflow-auto p-[18px_22px]">
+        <div className="bd-scroll min-h-0 flex-1 overflow-auto p-[18px_22px] pb-[calc(18px+env(safe-area-inset-bottom))]">
           {groups.length === 0 ? <p className="p-4 text-[13px] text-[var(--text-3)]">No matching work. Try another lane or include recently finished work.</p> : (
             <div className="min-w-max">
               <div className="sticky top-0 z-10 mb-2 flex gap-4 bg-[var(--bg)] py-2" aria-hidden="true">

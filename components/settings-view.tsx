@@ -34,7 +34,7 @@ export function SettingsView() {
           Local config · stored under the OS config dir, not in beads
         </span>
       </header>
-      <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[24px_22px]">
+      <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[24px_22px] pb-[calc(24px+env(safe-area-inset-bottom))]">
         <div className="mx-auto mb-[18px] flex max-w-[620px] flex-col gap-[18px]"><ViewerModeSetting /><DefaultViewSetting /></div>
         {data ? (
           <SettingsForm key={key} data={data} />
