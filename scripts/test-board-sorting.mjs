@@ -66,6 +66,11 @@ try {
   });
 
   const sort = () => page.getByLabel("Sort board cards", { exact: true });
+  const sortValue = async () => (await sort().locator('[data-slot="select-value"]').innerText()).trim();
+  const chooseSort = async (label) => {
+    await sort().click();
+    await page.getByRole("option", { name: label, exact: true }).click();
+  };
   const card = (id) => page.locator(`[data-keyboard-bead-id="${id}"]`);
   const column = (name) => page.getByText(name, { exact: true }).locator("xpath=ancestor::section[1]");
   const readyIds = () => column("Ready").locator("article").evaluateAll((cards) => cards.map((card) => card.dataset.keyboardBeadId));
@@ -94,18 +99,18 @@ try {
   await page.goto(`${base}/p/demo`);
   await page.getByRole("heading", { name: "Board", exact: true }).waitFor();
   await card("manual-a").waitFor();
-  assert.equal(await sort().inputValue(), "manual", "unknown saved mode falls back to manual");
+  assert.equal(await sortValue(), "Manual", "unknown saved mode falls back to manual");
   await expectReady(["manual-a", "manual-z", "p0-old", "z-tie", "a-tie", "p1-new", "p2-new", "moving"], "manual is the default and honors saved order; same-priority unranked fallback keeps fixture order");
 
-  await sort().selectOption("priority");
+  await chooseSort("Priority");
   await expectReady(["p0-old", "p1-new", "a-tie", "z-tie", "p2-new", "moving", "manual-a", "manual-z"], "priority sorts ascending, then most-recent update, then ID for exact ties");
   await page.reload();
   await sort().waitFor();
   await card("p0-old").waitFor();
-  assert.equal(await sort().inputValue(), "priority", "selected sort mode survives reload");
+  assert.equal(await sortValue(), "Priority", "selected sort mode survives reload");
   await expectReady(["p0-old", "p1-new", "a-tie", "z-tie", "p2-new", "moving", "manual-a", "manual-z"], "manual order is retained while an automatic mode is selected");
 
-  await sort().selectOption("updated");
+  await chooseSort("Recently updated");
   await expectReady(["p1-new", "p2-new", "a-tie", "z-tie", "moving", "manual-a", "manual-z", "p0-old"], "recently updated is descending, with priority and ID tie breakers");
 
   // The live isolated server starts read-only. A drag must not produce either sort or status writes.
@@ -119,7 +124,7 @@ try {
   assert.equal(unlock.status(), 200, "isolated demo can be unlocked for mutation assertions");
   await page.reload();
   await sort().waitFor();
-  await sort().selectOption("priority");
+  await chooseSort("Priority");
   const priorityInternalWrites = writes.length;
   await drag("p0-old", "p1-new");
   await page.waitForTimeout(250);
@@ -135,7 +140,7 @@ try {
   beads.find((candidate) => candidate.id === "moving").status = "open";
   await page.reload();
   await sort().waitFor();
-  await sort().selectOption("updated");
+  await chooseSort("Recently updated");
   const updatedInternalWrites = writes.length;
   await drag("p0-old", "p1-new");
   await page.waitForTimeout(250);
@@ -150,7 +155,7 @@ try {
   beads.find((candidate) => candidate.id === "moving").status = "open";
   await page.reload();
   await sort().waitFor();
-  await sort().selectOption("manual");
+  await chooseSort("Manual");
   await expectReady(["manual-a", "manual-z", "p0-old", "z-tie", "a-tie", "p1-new", "p2-new", "moving"], "manual order remains intact after changing automatic modes");
   const manualWrites = writes.length;
   const orderWrite = page.waitForResponse((response) => response.url().endsWith("/order") && response.request().method() === "PUT");

@@ -59,7 +59,7 @@ try {
   await childCard.focus();
   await page.keyboard.press('Enter');
   await page.getByRole('dialog').waitFor();
-  assert.equal(await page.getByRole('dialog').locator('select').first().isDisabled(), true);
+  assert.equal(await page.getByRole('dialog').getByRole('combobox', { name: 'Status' }).isDisabled(), true);
   await page.getByTitle('Close', { exact: true }).click();
   await page.goto(`${base}/p/demo`); // An ordinary project link uses the default.
   await page.locator('article').first().waitFor();

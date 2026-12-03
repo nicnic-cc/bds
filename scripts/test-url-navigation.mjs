@@ -74,7 +74,8 @@ try {
   assert.equal(params().get('done'),'7'); assert.equal(params().get('archived'),null); assert.equal(params().get('custom'),'keep');
   await page.goBack(); await expectIds(['alpha']); assert.equal(params().get('archived'),'1'); assert.equal(params().get('label'),'a&b');
   await page.goForward(); await expectIds(['alpha','beta','blank','literal','recent']);
-  await page.locator('select').filter({has:page.locator('option[value="365"]')}).selectOption('');
+  await page.getByRole('combobox',{name:'Closed bead window',exact:true}).click();
+  await page.getByRole('option',{name:'All time',exact:true}).click();
   await expectIds(['alpha','beta','blank','literal','recent','old']);
   assert.equal(params().get('done'),null);
   await page.goto(`${base}/p/demo?view=board&done=nonsense&assignee=__unassigned__`); await heading('Board'); await expectIds(['literal']);

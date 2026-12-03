@@ -3,6 +3,7 @@ import * as React from "react";
 import { useApp } from "@/components/app-context";
 import { Icon, typeIconName } from "@/components/icons";
 import { ViewHeader } from "@/components/view-header";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PriorityChip } from "@/components/board/bead-card";
 import { isBlocked, blockingDeps, fmtStamp, fmtStampTitle, typeColor, catColor } from "@/lib/beads-view";
 import type { Bead } from "@/lib/schema";
@@ -25,6 +26,10 @@ import type { Bead } from "@/lib/schema";
  */
 
 const RECENT_LIMIT = 7;
+const GROUP_OPTIONS = [
+  { value: "none", label: "None" },
+  { value: "assignee", label: "Assignee" },
+];
 type FocusColumn = { id: string; title: string; hint: string; items: Bead[] };
 
 function completionDate(bead: Bead): string | undefined {
@@ -148,11 +153,24 @@ export function FocusView() {
           <>
             <label className="flex items-center gap-2 text-[12px] text-[var(--text-2)]">
               Group by
-              <select value={groupBy} onChange={e => setGroupBy(e.target.value === "assignee" ? "assignee" : "none")}
-                className="h-9 rounded-[9px] border border-border bg-[var(--surface-2)] px-2 text-[var(--text)]">
-                <option value="none">None</option>
-                <option value="assignee">Assignee</option>
-              </select>
+              <Select
+                items={GROUP_OPTIONS}
+                value={groupBy}
+                onValueChange={(value) =>
+                  setGroupBy(value === "assignee" ? "assignee" : "none")
+                }
+              >
+                <SelectTrigger aria-label="Group by" className="h-9 px-2 text-[var(--text)]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {GROUP_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
             <button aria-pressed={showRecent} onClick={() => { setShowRecent(!showRecent); setShowAllRecent(false); }}
               className="h-9 rounded-[9px] border border-border px-3 text-[12px] aria-pressed:border-[var(--brand)] aria-pressed:bg-[var(--brand-weak)] aria-pressed:text-[var(--brand)]">

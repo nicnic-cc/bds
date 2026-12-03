@@ -15,6 +15,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { Icon, typeIconName } from "@/components/icons";
 import { ViewHeader } from "@/components/view-header";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApp } from "@/components/app-context";
 import { useAddDep } from "@/hooks/use-beads";
 import { catColor, typeColor, childrenOf } from "@/lib/beads-view";
@@ -258,6 +259,10 @@ export function GraphView() {
     [beads, archiveLabel],
   );
   const effectiveEpicId = epics.some((epic) => epic.id === epicId) ? epicId : "";
+  const scopeOptions = [
+    { value: "", label: "All beads" },
+    ...epics.map((epic) => ({ value: epic.id, label: `${epic.id} · ${epic.title}` })),
+  ];
 
   // Preserve the original archive exclusion; closed and unlinked work remains
   // visible by default. Epic scope adds only direct outside neighbors.
@@ -335,23 +340,29 @@ export function GraphView() {
         }
         actions={
           <>
-            <select
-              aria-label="Graph scope"
+            <Select
+              items={scopeOptions}
               value={effectiveEpicId}
-              onChange={(event) => {
-                setEpicId(event.target.value);
+              onValueChange={(value) => {
+                setEpicId(value ?? "");
                 setFocusId(null);
               }}
-              title="Scope the graph to an epic and its descendants"
-              className="h-9 max-w-[280px] flex-shrink-0 cursor-pointer rounded-[9px] border border-border bg-[var(--surface-2)] px-[10px] text-[12.5px] font-[550] text-[var(--text-2)] outline-none hover:bg-[var(--surface-3)]"
             >
-              <option value="">All beads</option>
-              {epics.map((epic) => (
-                <option key={epic.id} value={epic.id}>
-                  {epic.id} · {epic.title}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                aria-label="Graph scope"
+                title="Scope the graph to an epic and its descendants"
+                className="h-9 max-w-[280px] flex-shrink-0 text-[12.5px] font-[550] text-[var(--text-2)]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start" style={{ width: "min(420px, 90vw)" }}>
+                {scopeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[var(--text-2)]">
               <input type="checkbox" checked={spotlight} className="accent-[var(--brand)]"
                 onChange={e => { setSpotlight(e.target.checked); setFocusId(null); }} />

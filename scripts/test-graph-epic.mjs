@@ -58,12 +58,18 @@ try {
  const node=id=>page.locator(`.react-flow__node[data-id="${id}"]`);
  const ids=()=>page.locator('.react-flow__node').evaluateAll(ns=>ns.map(n=>n.dataset.id).sort());
  const scope=()=>page.getByLabel('Graph scope',{exact:true});
+ const scopeValue=async()=>(await scope().locator('[data-slot="select-value"]').innerText()).trim();
+ const chooseScope=async(id)=>{
+  await scope().click();
+  if(id==='')await page.getByRole('option',{name:'All beads',exact:true}).click();
+  else await page.getByRole('option',{name:new RegExp('^'+id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' · ')}).click();
+ };
  const close=async()=>{await page.getByTitle('Close',{exact:true}).click();await page.getByRole('dialog').waitFor({state:'detached'});};
  const graph=async()=>{await page.goto(`${base}/p/demo`);await page.getByRole('button',{name:'Graph',exact:true}).click();await node('solo').waitFor();};
  await graph();
- assert.equal(await scope().inputValue(),'','whole graph is the default');
+ assert.equal(await scopeValue(),'All beads','whole graph is the default');
  assert.deepEqual(await ids(),beads.filter(b=>b.id!=='archived').map(b=>b.id).sort());
- await scope().selectOption('epic');
+ await chooseScope('epic');
  await node('solo').waitFor({state:'detached'});
  const expected=beads.filter(b=>!['solo','archived','closed-epic','closed-child'].includes(b.id)).map(b=>b.id).sort();
  assert.deepEqual(await ids(),expected,'scope retains root, all nested descendants and external relationships exactly once');
@@ -88,16 +94,16 @@ try {
  assert.ok(Number(await node('outside').locator('[data-keyboard-bead-id]').evaluate(n=>getComputedStyle(n).opacity))>=0.99,'spotlight includes external blockers despite reversed visual edge direction');
  await spotlight.uncheck();
  assert.deepEqual(writes,[],'read-only graph browsing does not write');
- await scope().selectOption('closed-epic');await node('closed-child').waitFor();
+ await chooseScope('closed-epic');await node('closed-child').waitFor();
  assert.deepEqual(await ids(),['closed-child','closed-epic']);
  const live=page.getByRole('checkbox',{name:'Live dependencies only',exact:true});
  await live.check();await node('closed-epic').waitFor();
  await live.uncheck();await node('closed-child').waitFor();
- await scope().selectOption('');await node('solo').waitFor();
+ await chooseScope('');await node('solo').waitFor();
  assert.equal((await ids()).length,beads.length-1,'scope exit restores the full graph');
  // Explicitly unlock only this isolated browser session for link direction checks.
  await context.request.put(`${base}/api/viewer-mode`,{data:{readOnly:false}});
- await graph();await scope().selectOption('epic');await node('solo').waitFor({state:'detached'});
+ await graph();await chooseScope('epic');await node('solo').waitFor({state:'detached'});
  const connect=async(sourceId,targetId)=>{
   const source=node(sourceId).locator('.react-flow__handle.source'),target=node(targetId).locator('.react-flow__handle.target');
   await page.getByRole('button',{name:'Center',exact:true}).click();await page.waitForTimeout(500);
@@ -108,14 +114,14 @@ try {
  };
  await connect('outside','sub-4');
  assert.deepEqual(writes.at(-1),{id:'sub-4',depends_on_id:'outside',type:'blocks'},'epic mode draws prerequisite to dependent');
- await scope().selectOption('');await node('solo').waitFor();
+ await chooseScope('');await node('solo').waitFor();
  await connect('sub-5','solo');
  assert.deepEqual(writes.at(-1),{id:'sub-5',depends_on_id:'solo',type:'blocks'},'whole graph retains original dependent to prerequisite direction');
- await scope().selectOption('epic');await node('closed-epic').waitFor({state:'detached'});
+ await chooseScope('epic');await node('closed-epic').waitFor({state:'detached'});
  beads.find(b=>b.id==='epic').labels=['archived'];
  await connect('outside','sub-0');
  await node('closed-epic').waitFor();
- assert.equal(await scope().inputValue(),'','archiving the selected epic returns to All beads');
+ assert.equal(await scopeValue(),'All beads','archiving the selected epic returns to All beads');
  assert.deepEqual(errors,[]);
  console.log('PASS: recursive epic scope, cycles, full edges, external context, long titles, closed scopes, spotlight, scope exit, and both link directions');
 } catch(e){console.error({writes,errors,url:page?.url()});throw e;}

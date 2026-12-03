@@ -22,6 +22,7 @@ import { bold, italic, link } from "@/lib/markdown-edit";
 import { isSubmitKey } from "@/lib/keyboard-shortcuts";
 import { ReviewLinkChips } from "@/components/review-link-chips";
 import { reviewLinks } from "@/lib/review-links";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   useUpdateBead,
   useSetStatus,
@@ -35,6 +36,7 @@ import { beadOrigin, originOf, originTitle } from "@/lib/attribution";
 import {
   catColor,
   statusLabel,
+  prioLabel,
   typeColor,
   typeLabel,
   avatarColor,
@@ -57,8 +59,11 @@ import {
   type Dependency,
 } from "@/lib/schema";
 
-const selectClass =
-  "h-9 cursor-pointer rounded-[9px] border border-border bg-[var(--surface-2)] px-[9px] text-[13px] text-[var(--text)] outline-none";
+const STATUS_OPTIONS = BEAD_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }));
+const PRIORITY_OPTIONS = [0, 1, 2, 3, 4].map((p) => ({
+  value: String(p),
+  label: `${p} · ${prioLabel(p)}`,
+}));
 const fieldLabel = "text-[11px] font-[550] uppercase tracking-[.03em] text-[var(--text-3)]";
 const detailContentClass =
   "rounded-[10px] border border-border bg-[var(--surface-2)] p-[12px_13px] text-[13.5px] leading-[1.55] text-[var(--text-2)] [text-wrap:pretty]";
@@ -528,12 +533,12 @@ function DrawerBody({
         <div className="mb-4 grid grid-cols-2 gap-[10px]">
           <label className="flex flex-col gap-[5px]">
             <span className={fieldLabel}>Status</span>
-            <select
-              disabled={readOnly}
-              className={selectClass}
+            <Select
+              items={STATUS_OPTIONS}
               value={closing && !readOnly ? "closed" : bead.status}
-              onChange={(e) => {
-                const next = e.target.value;
+              disabled={readOnly}
+              onValueChange={(next) => {
+                if (!next) return;
                 if (next === "closed" && bead.status !== "closed") startClosing();
                 else {
                   cancelClosing();
@@ -541,29 +546,40 @@ function DrawerBody({
                 }
               }}
             >
-              {BEAD_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {statusLabel(s)}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger aria-label="Status" className="w-full px-[9px] text-[13px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
           <label className="flex flex-col gap-[5px]">
             <span className={fieldLabel}>Priority</span>
-            <select
-              disabled={readOnly}
-              className={selectClass}
+            <Select
+              items={PRIORITY_OPTIONS}
               value={String(bead.priority)}
-              onChange={(e) =>
-                update.mutate({ id: bead.id, patch: { priority: Number(e.target.value) } })
+              disabled={readOnly}
+              onValueChange={(value) =>
+                value &&
+                update.mutate({ id: bead.id, patch: { priority: Number(value) } })
               }
             >
-              {[0, 1, 2, 3, 4].map((p) => (
-                <option key={p} value={String(p)}>
-                  {p} · {["Critical", "High", "Medium", "Low", "Backlog"][p]}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger aria-label="Priority" className="w-full px-[9px] text-[13px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PRIORITY_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
           <AssigneeField bead={bead} />
           <div className="flex flex-col gap-[5px]">

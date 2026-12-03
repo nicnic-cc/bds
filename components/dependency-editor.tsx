@@ -3,10 +3,16 @@ import * as React from "react";
 import { Command } from "cmdk";
 import { useApp } from "@/components/app-context";
 import { Icon } from "@/components/icons";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAddDep } from "@/hooks/use-beads";
 import { filterDepCandidates } from "@/lib/dep-picker";
 import { catColor, statusLabel, typeLabel } from "@/lib/beads-view";
 import type { Bead, DepType } from "@/lib/schema";
+
+const DEP_TYPE_OPTIONS = [
+  { value: "blocks", label: "blocked by" },
+  { value: "related", label: "related" },
+];
 
 /** Search and selection stay local until the explicit Add action succeeds. */
 export function DependencyEditor({ bead, onDone }: { bead: Bead; onDone: () => void }) {
@@ -94,17 +100,24 @@ export function DependencyEditor({ bead, onDone }: { bead: Bead; onDone: () => v
         </Command>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          aria-label="Dependency type"
+        {/* Hierarchy stays in the Parent/Subtasks controls. Preserve the existing dependency choices. */}
+        <Select
+          items={DEP_TYPE_OPTIONS}
           value={type}
-          onChange={event => setType(event.target.value as DepType)}
           disabled={disabled}
-          className="h-8 min-w-0 flex-1 rounded-[9px] border border-border bg-[var(--surface-2)] px-2 text-[12.5px]"
+          onValueChange={(value) => value && setType(value as DepType)}
         >
-          {/* Hierarchy stays in the Parent/Subtasks controls. Preserve the existing dependency choices. */}
-          <option value="blocks">blocked by</option>
-          <option value="related">related</option>
-        </select>
+          <SelectTrigger aria-label="Dependency type" className="h-8 min-w-0 flex-1 text-[12.5px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {DEP_TYPE_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <button type="button" aria-label="Cancel dependency" disabled={disabled} onClick={onDone} className="h-8 rounded-md border border-border px-3 text-[12px]">Cancel</button>
         <button type="button" disabled={disabled || !selected} onClick={add} className="h-8 rounded-md bg-[var(--brand)] px-3 text-[12px] font-[550] text-white">Add</button>
       </div>

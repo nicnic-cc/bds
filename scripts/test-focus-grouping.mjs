@@ -44,8 +44,13 @@ try {
   });
   await page.goto(`${base}/p/demo?view=focus`);
   const group = page.getByRole('combobox', { name: 'Group by' });
+  const groupValue = async () => (await group.locator('[data-slot="select-value"]').innerText()).trim();
+  const chooseGroup = async (label) => {
+    await group.click();
+    await page.getByRole('option', { name: label, exact: true }).click();
+  };
   await group.waitFor();
-  assert.equal(await group.inputValue(), 'none');
+  assert.equal(await groupValue(), 'None');
   const recent = page.getByRole('button', { name: 'Recently finished', exact: true });
   assert.equal(await recent.getAttribute('aria-pressed'), 'false');
   const cards = column => page.locator(`[data-focus-column="${column}"] article`);
@@ -55,7 +60,7 @@ try {
   assert.ok((await ids('next')).includes('child'), 'hierarchy does not block');
   assert.ok((await ids('next')).includes('resolved'), 'completed blockers resolve');
   assert.equal(await cards('recent').count(), 0);
-  await group.selectOption('assignee');
+  await chooseGroup('Assignee');
   const row = label => page.getByRole('region', { name: `Assignee: ${label}`, exact: true });
   await row('Alice').waitFor();
   assert.equal(await row('Unassigned').locator('article').count(), 1);
@@ -81,19 +86,19 @@ try {
   await childCard.focus(); await page.keyboard.press('Enter');
   await page.getByRole('dialog').waitFor();
   assert.equal(new URL(page.url()).searchParams.get('bead'), 'child');
-  assert.equal(await page.getByRole('dialog').locator('select').first().isDisabled(), true);
+  assert.equal(await page.getByRole('dialog').getByRole('combobox', { name: 'Status' }).isDisabled(), true);
   await page.getByTitle('Close', { exact: true }).click();
   // Normal polling must move cards between assignees and columns without toggling controls.
   beads = beads.map(b => b.id === 'flight' ? { ...b, assignee: 'Carol', status: 'closed', closed_at: '2026-09-10T00:00:00Z' } : b);
   await row('Carol').locator('[data-focus-column="recent"] [data-keyboard-bead-id="flight"]').waitFor();
   assert.equal(await row('Alice').locator('[data-keyboard-bead-id="flight"]').count(), 0);
-  await group.selectOption('none');
+  await chooseGroup('None');
   assert.equal(await page.getByRole('region', { name: 'Assignee: Alice', exact: true }).count(), 0);
   assert.equal((await ids('flight')).length, 15);
   await recent.click();
   assert.equal(await cards('recent').count(), 0);
   await page.setViewportSize({ width: 720, height: 900 });
-  await group.selectOption('assignee');
+  await chooseGroup('Assignee');
   await row('Alice').waitFor();
   await page.screenshot({ path: '/tmp/scotty-focus-grouped-narrow.png' });
   assert.deepEqual(errors, []);

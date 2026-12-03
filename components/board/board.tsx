@@ -25,6 +25,7 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { isBlocked, childrenCountMap } from "@/lib/beads-view";
 import { FilterBar, FilterSearch } from "@/components/filter-bar";
 import { ViewHeader } from "@/components/view-header";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { matchesFilters, labelOptionsFrom, assigneeOptionsFrom } from "@/lib/filters";
 import {
   BOARD_COLUMNS as COLUMNS,
@@ -34,6 +35,20 @@ import {
 import { BeadCardOverlay } from "./bead-card";
 import { Column } from "./column";
 import type { Bead } from "@/lib/schema";
+
+const SORT_OPTIONS = [
+  { value: "priority", label: "Priority" },
+  { value: "updated", label: "Recently updated" },
+  { value: "manual", label: "Manual" },
+];
+
+const DONE_WINDOW_OPTIONS = [
+  { value: "", label: "All time" },
+  { value: "7", label: "Last 7 days" },
+  { value: "28", label: "Last 4 weeks" },
+  { value: "90", label: "Last 3 months" },
+  { value: "365", label: "Last 12 months" },
+];
 
 // Whatever is under the pointer wins. pointerWithin sorts its hits by the average distance
 // from the pointer to each rect's corners, so a card beats the much taller column that
@@ -230,31 +245,37 @@ export function Board() {
         }
         actions={
           <>
-            <label
-              className={`flex h-9 flex-shrink-0 items-center gap-[7px] rounded-[9px] border border-border bg-[var(--surface-2)] px-[10px] text-[12.5px] text-[var(--text-2)] ${searchOpen ? "max-md:hidden" : ""}`}
-              title={
-                boardPrefs.sortMode === "manual"
-                  ? "Drag to reorder cards or move them between status columns"
-                  : "Drag between status columns; choose Manual to reorder within a column"
+            <Select
+              items={SORT_OPTIONS}
+              value={boardPrefs.sortMode}
+              onValueChange={(value) =>
+                value &&
+                setBoardPrefs({
+                  ...boardPrefs,
+                  sortMode: value as BoardSortMode,
+                })
               }
             >
-              <span className="font-medium">Sort</span>
-              <select
+              <SelectTrigger
                 aria-label="Sort board cards"
-                value={boardPrefs.sortMode}
-                onChange={(e) =>
-                  setBoardPrefs({
-                    ...boardPrefs,
-                    sortMode: e.target.value as BoardSortMode,
-                  })
+                title={
+                  boardPrefs.sortMode === "manual"
+                    ? "Drag to reorder cards or move them between status columns"
+                    : "Drag between status columns; choose Manual to reorder within a column"
                 }
-                className="cursor-pointer border-none bg-transparent text-[12.5px] font-semibold text-[var(--text)] outline-none"
+                className={`h-9 flex-shrink-0 gap-[7px] rounded-[9px] px-[10px] text-[12.5px] font-medium text-[var(--text-2)] ${searchOpen ? "max-md:hidden" : ""}`}
               >
-                <option value="priority">Priority</option>
-                <option value="updated">Recently updated</option>
-                <option value="manual">Manual</option>
-              </select>
-            </label>
+                <span>Sort</span>
+                <SelectValue className="font-semibold text-[var(--text)]" />
+              </SelectTrigger>
+              <SelectContent>
+                {SORT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
             {!readOnly && (
               <button
@@ -304,20 +325,29 @@ export function Board() {
                   dropTarget={dropColumn?.id === col.id}
                   control={
                     col.id === "done" ? (
-                      <select
-                        value={doneWindow ?? ""}
-                        onChange={(e) =>
-                          setDoneWindow(e.target.value === "" ? null : Number(e.target.value))
+                      <Select
+                        items={DONE_WINDOW_OPTIONS}
+                        value={doneWindow === null ? "" : String(doneWindow)}
+                        onValueChange={(value) =>
+                          setDoneWindow(value === "" || value === null ? null : Number(value))
                         }
-                        title="Show only beads closed within this window"
-                        className="cursor-pointer rounded-[7px] border border-border bg-[var(--surface-2)] px-[7px] py-[3px] text-[11px] text-[var(--text-2)] outline-none"
                       >
-                        <option value="">All time</option>
-                        <option value="7">Last 7 days</option>
-                        <option value="28">Last 4 weeks</option>
-                        <option value="90">Last 3 months</option>
-                        <option value="365">Last 12 months</option>
-                      </select>
+                        <SelectTrigger
+                          size="sm"
+                          aria-label="Closed bead window"
+                          title="Show only beads closed within this window"
+                          className="h-[26px] rounded-[7px] px-[7px] py-0 text-[11px] text-[var(--text-2)]"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent align="start">
+                          {DONE_WINDOW_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     ) : undefined
                   }
                 />

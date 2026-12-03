@@ -89,7 +89,7 @@ try {
   await page.getByRole("button", { name: "Board", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: "New", exact: true }).count(), 0);
   await page.locator("article").first().click();
-  assert.equal(await page.getByRole('dialog').locator('select').first().isDisabled(), true);
+  assert.equal(await page.getByRole('dialog').getByRole('combobox', { name: 'Status' }).isDisabled(), true);
   assert.equal(await page.getByLabel("Add label", { exact: true }).isDisabled(), true);
   assert.equal(await page.getByPlaceholder(/^Comment as/).isDisabled(), true);
   await page.getByTitle("Close", { exact: true }).click();
@@ -144,13 +144,15 @@ try {
     return input?.value === "" || !button?.disabled;
   });
   assert.equal(await draft.inputValue(), "Newer text must stay", "Save must not erase newer typing");
-  const status = page.getByRole("dialog").locator("select").first();
-  const originalStatus = await status.inputValue();
-  await status.selectOption("closed");
+  const status = page.getByRole("dialog").getByRole("combobox", { name: "Status" });
+  const statusValue = async () => (await status.locator('[data-slot="select-value"]').innerText()).trim();
+  const originalStatus = await statusValue();
+  await status.click();
+  await page.getByRole("option", { name: "Closed", exact: true }).click();
   await sibling.getByRole("button", { name: "Settings", exact: true }).click();
   await sibling.getByRole("button", { name: "Enable read-only mode", exact: true }).click();
   await page.getByText("Close reason — optional", { exact: true }).waitFor({ state: "detached" });
-  assert.equal(await status.inputValue(), originalStatus, "Read-only must show the saved status, not an unconfirmed close");
+  assert.equal(await statusValue(), originalStatus, "Read-only must show the saved status, not an unconfirmed close");
   await page.getByTitle("Close", { exact: true }).click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await banner.waitFor();
