@@ -69,3 +69,6 @@ next-env.d.ts
 
 # Local fork rules and workflow notes stay out of git.
 .agents/
+
+# Local research, screenshot fixtures and throwaway databases stay out of git.
+.research/

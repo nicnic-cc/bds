@@ -14,6 +14,17 @@
   <img src="https://img.shields.io/badge/Run_anywhere-scotty-22c55e?style=flat-square" alt="Global CLI: scotty">
 </p>
 
+<p>
+  <img src=".github/screens/board.png" alt="bds board with Backlog, Ready, In Progress, Blocked and Done columns" width="860">
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screens/detail.png" alt="Bead detail drawer with inline editing, dependencies and comments"><br/><sub><b>Detail drawer — inline edit, dependencies and comments</b></sub></td>
+    <td width="50%" align="center"><img src=".github/screens/graph.png" alt="Interactive dependency graph"><br/><sub><b>Dependency graph</b></sub></td>
+  </tr>
+</table>
+
 </div>
 
 ---
