@@ -8,12 +8,12 @@ your files, or run commands is a security issue, and we want to hear about it.
 ## Supported versions
 
 Security fixes go into the latest release only. Upgrade to the
-[latest stable release](https://github.com/brendan-appstart/bead-me-up-scotty/releases/latest)
+[latest stable release](https://github.com/nicnic-cc/bds/releases/latest)
 before reporting, if you can.
 
 | Version | Supported |
 | ------- | --------- |
-| Latest release (0.4.x) | Yes |
+| Latest release | Yes |
 | Older releases | No |
 
 ## Reporting a vulnerability
@@ -22,14 +22,14 @@ before reporting, if you can.
 vulnerability.**
 
 Report it privately through GitHub instead:
-[**Report a vulnerability**](https://github.com/brendan-appstart/bead-me-up-scotty/security/advisories/new)
+[**Report a vulnerability**](https://github.com/nicnic-cc/bds/security/advisories/new)
 (the *Security* tab, then *Report a vulnerability*). Only the maintainers can
 see the report.
 
 These help us reproduce it quickly:
 
 - the bds version (shown in the sidebar) and how you installed it
-  (Homebrew, `npm install -g .`, Docker, source checkout)
+  (`npm link`, `npm install -g .`, Docker or a source checkout)
 - your `bd` version and operating system
 - the launch settings involved, such as `SCOTTY_ALLOWED_HOSTS`,
   `SCOTTY_READ_ONLY` or a reverse proxy in front of bds
