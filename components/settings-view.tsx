@@ -352,7 +352,7 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
         <button
           onClick={() => save.mutate()}
           disabled={save.isPending}
-          className="flex h-[38px] items-center gap-[7px] rounded-[9px] px-4 text-[13px] font-semibold text-white disabled:opacity-50"
+          className="flex h-[38px] items-center gap-[7px] rounded-[9px] px-4 text-[13px] font-semibold text-brand-ink disabled:opacity-50"
           style={{ background: "var(--brand)" }}
         >
           <Icon name="check" size={15} />

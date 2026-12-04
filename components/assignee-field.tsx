@@ -59,7 +59,7 @@ export function AssigneeField({ bead }: { bead: Bead }) {
           />
           <span className="text-[11px] text-[var(--text-3)]">Choose or type a name. Leave blank to unassign.</span>
           <div className="flex gap-2">
-            <button type="button" aria-label="Save assignee" disabled={readOnly || update.isPending} onClick={save} className="rounded-lg bg-[var(--brand)] px-3 py-1 text-[12px] text-white">Save</button>
+            <button type="button" aria-label="Save assignee" disabled={readOnly || update.isPending} onClick={save} className="rounded-lg bg-[var(--brand)] px-3 py-1 text-[12px] text-brand-ink">Save</button>
             <button type="button" aria-label="Cancel assignee edit" disabled={readOnly || update.isPending} onClick={() => setEditing(false)} className="rounded-lg border border-border px-3 py-1 text-[12px]">Cancel</button>
           </div>
         </div>

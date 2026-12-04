@@ -643,7 +643,7 @@ function DrawerBody({
                 type="button"
                 disabled={readOnly || setStatus.isPending}
                 onClick={confirmClose}
-                className="flex h-8 items-center gap-[6px] rounded-lg px-3 text-[12.5px] font-[550] text-white disabled:opacity-50"
+                className="flex h-8 items-center gap-[6px] rounded-lg px-3 text-[12.5px] font-[550] text-brand-ink disabled:opacity-50"
                 style={{ background: "var(--brand)" }}
               >
                 <Icon name="check" size={14} />
@@ -766,7 +766,7 @@ function DrawerBody({
                 <button
                   onClick={saveEdit}
                   disabled={!titleDraft.trim() || update.isPending}
-                  className="flex h-8 items-center gap-[6px] rounded-lg px-3 text-[12.5px] font-[550] text-white disabled:opacity-50"
+                  className="flex h-8 items-center gap-[6px] rounded-lg px-3 text-[12.5px] font-[550] text-brand-ink disabled:opacity-50"
                   style={{ background: "var(--brand)" }}
                 >
                   <Icon name="check" size={14} /> Save
@@ -902,7 +902,7 @@ function DrawerBody({
                       setAddingGate(false);
                       setGateReason("");
                     }}
-                    className="flex h-8 flex-shrink-0 items-center rounded-md px-3 text-[12px] font-[550] text-white disabled:opacity-50"
+                    className="flex h-8 flex-shrink-0 items-center rounded-md px-3 text-[12px] font-[550] text-brand-ink disabled:opacity-50"
                     style={{ background: "var(--brand)" }}
                   >
                     Create gate
@@ -1095,7 +1095,7 @@ function DrawerBody({
           </div>
           <div className="flex items-start gap-[9px]">
             <span
-              className="flex h-[26px] w-[26px] flex-shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
+              className="flex h-[26px] w-[26px] flex-shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-brand-ink"
               style={{ background: "var(--brand)" }}
             >
               {initials(actor)}
@@ -1118,7 +1118,7 @@ function DrawerBody({
                 <button
                   disabled={!canComment}
                   onClick={postComment}
-                  className="h-8 rounded-lg px-[14px] text-[12.5px] font-[550] text-white disabled:opacity-50"
+                  className="h-8 rounded-lg px-[14px] text-[12.5px] font-[550] text-brand-ink disabled:opacity-50"
                   style={{ background: "var(--brand)" }}
                 >
                   Comment

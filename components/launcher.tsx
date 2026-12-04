@@ -19,7 +19,7 @@ export function Launcher() {
     <div className="flex h-full flex-col overflow-y-auto bg-background text-foreground">
       <header className="flex items-center gap-[12px] border-b border-border p-[20px_28px] pt-[calc(env(safe-area-inset-top)+20px)]">
         <div
-          className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] text-white"
+          className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] text-brand-ink"
           style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
         >
           <Icon name="logo" size={19} />
@@ -39,7 +39,7 @@ export function Launcher() {
           </h2>
           <button
             onClick={() => setAddOpen(true)}
-            className="flex h-[36px] items-center gap-[7px] rounded-[9px] px-[14px] text-[13px] font-semibold text-white"
+            className="flex h-[36px] items-center gap-[7px] rounded-[9px] px-[14px] text-[13px] font-semibold text-brand-ink"
             style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
           >
             <Plus size={15} />

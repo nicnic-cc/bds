@@ -41,6 +41,7 @@
   --color-brand: var(--brand);
   --color-brand-2: var(--brand-2);
   --color-brand-weak: var(--brand-weak);
+  --color-brand-ink: var(--brand-ink);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
@@ -73,9 +74,10 @@
   --text: #16161a;
   --text-2: #62626d;
   --text-3: #9a9aa5;
-  --brand: #6d5ef0;
-  --brand-2: #5546e0;
-  --brand-weak: #efedfd;
+  --brand: #0e7490;
+  --brand-2: #155e75;
+  --brand-weak: #ecfeff;
+  --brand-ink: #ffffff;
   --shadow: 0 1px 2px rgba(20, 20, 30, 0.05), 0 1px 1px rgba(20, 20, 30, 0.04);
   --shadow-lg: 0 12px 32px -8px rgba(20, 20, 40, 0.18), 0 4px 12px -4px rgba(20, 20, 40, 0.1);
   --drawer: #ffffff;
@@ -88,7 +90,7 @@
   --popover: var(--surface);
   --popover-foreground: var(--text);
   --primary: var(--brand);
-  --primary-foreground: #ffffff;
+  --primary-foreground: var(--brand-ink);
   --secondary: var(--surface-2);
   --secondary-foreground: var(--text);
   --muted: var(--surface-2);
@@ -102,7 +104,7 @@
   --sidebar: var(--surface);
   --sidebar-foreground: var(--text-2);
   --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary-foreground: var(--brand-ink);
   --sidebar-accent: var(--brand-weak);
   --sidebar-accent-foreground: var(--brand);
   --sidebar-border: var(--border);
@@ -120,9 +122,10 @@
   --text: #f2f2f5;
   --text-2: #a2a2ad;
   --text-3: #6c6c77;
-  --brand: #8b7cf8;
-  --brand-2: #9c8ffa;
-  --brand-weak: #211d3a;
+  --brand: #22d3ee;
+  --brand-2: #67e8f9;
+  --brand-weak: #083344;
+  --brand-ink: #04161a;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 16px 40px -8px rgba(0, 0, 0, 0.6);
   --drawer: #141417;
@@ -134,7 +137,7 @@
   --popover: var(--surface);
   --popover-foreground: var(--text);
   --primary: var(--brand);
-  --primary-foreground: #0c0c0f;
+  --primary-foreground: var(--brand-ink);
   --secondary: var(--surface-2);
   --secondary-foreground: var(--text);
   --muted: var(--surface-2);
@@ -148,7 +151,7 @@
   --sidebar: var(--surface);
   --sidebar-foreground: var(--text-2);
   --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: #0c0c0f;
+  --sidebar-primary-foreground: var(--brand-ink);
   --sidebar-accent: var(--brand-weak);
   --sidebar-accent-foreground: var(--brand);
   --sidebar-border: var(--border);

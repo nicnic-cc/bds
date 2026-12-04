@@ -1,6 +1,8 @@
 <div align="center">
 
-<h1>🛸 bds</h1>
+<img src="public/icons/icon-192.png" alt="bds" width="88" height="88">
+
+<h1>bds</h1>
 
 <p>
   <b>A local, single-user visual UI for <a href="https://github.com/gastownhall/beads">Beads</a></b> — Steve Yegge's
@@ -9,7 +11,7 @@
 </p>
 
 <p>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6d5ef0?style=flat-square" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0e7490?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js&logoColor=white" alt="Next.js 16">
   <img src="https://img.shields.io/badge/Run_anywhere-scotty-22c55e?style=flat-square" alt="Global CLI: scotty">
 </p>

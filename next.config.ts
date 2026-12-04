@@ -27,6 +27,12 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: "security",
   },
+  // Dev requests through a reverse proxy carry the public hostname. Without an
+  // entry here, Next blocks the HMR socket and the page never hydrates. Set
+  // SCOTTY_DEV_ORIGINS to a comma-separated list of the hosts you browse by.
+  allowedDevOrigins: process.env.SCOTTY_DEV_ORIGINS?.split(",")
+    .map((host) => host.trim())
+    .filter(Boolean) ?? [],
   logging: {
     // The board refetches /beads every few seconds (poll + SSE), which floods the
     // dev console. Suppress those high-frequency poll/stream request logs only —

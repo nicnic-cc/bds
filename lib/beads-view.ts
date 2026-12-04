@@ -133,7 +133,7 @@ export function typeLabel(t: string): string {
 }
 
 const AVATARS = [
-  "#6d5ef0",
+  "#0d9488",
   "#0ea5e9",
   "#16a34a",
   "#d97706",

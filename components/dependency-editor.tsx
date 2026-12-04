@@ -119,7 +119,7 @@ export function DependencyEditor({ bead, onDone }: { bead: Bead; onDone: () => v
           </SelectContent>
         </Select>
         <button type="button" aria-label="Cancel dependency" disabled={disabled} onClick={onDone} className="h-8 rounded-md border border-border px-3 text-[12px]">Cancel</button>
-        <button type="button" disabled={disabled || !selected} onClick={add} className="h-8 rounded-md bg-[var(--brand)] px-3 text-[12px] font-[550] text-white">Add</button>
+        <button type="button" disabled={disabled || !selected} onClick={add} className="h-8 rounded-md bg-[var(--brand)] px-3 text-[12px] font-[550] text-brand-ink">Add</button>
       </div>
     </div>
   );

@@ -188,7 +188,7 @@ export function ListView() {
                 onClick={() => openCreate()}
                 aria-label="New bead"
                 title="New bead"
-                className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[9px] text-white ${searchOpen ? "max-md:hidden" : ""}`}
+                className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[9px] text-brand-ink ${searchOpen ? "max-md:hidden" : ""}`}
                 style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
               >
                 <Icon name="plus" size={15} />

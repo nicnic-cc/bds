@@ -64,7 +64,7 @@ export function InsightsView() {
                   key={r}
                   onClick={() => setDays(r)}
                   className={`h-9 px-[10px] text-[12px] ${
-                    days === r ? "bg-[var(--brand)] text-white" : "bg-[var(--surface-2)] text-[var(--text-2)]"
+                    days === r ? "bg-[var(--brand)] text-brand-ink" : "bg-[var(--surface-2)] text-[var(--text-2)]"
                   }`}
                 >
                   {r}d

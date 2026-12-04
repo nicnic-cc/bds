@@ -174,7 +174,7 @@ function Browser({ onClose }: { onClose: () => void }) {
         <button
           onClick={() => data?.path && add.mutate(data.path)}
           disabled={!data?.hasBeads || add.isPending}
-          className="flex h-[36px] items-center gap-[7px] rounded-[9px] px-4 text-[13px] font-semibold text-white disabled:opacity-50"
+          className="flex h-[36px] items-center gap-[7px] rounded-[9px] px-4 text-[13px] font-semibold text-brand-ink disabled:opacity-50"
           style={{ background: "var(--brand)" }}
         >
           {add.isPending ? <Loader2 size={14} className="animate-spin" /> : <Check size={15} />}

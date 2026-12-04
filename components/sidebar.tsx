@@ -47,7 +47,7 @@ export function Sidebar({
       {!mobile && <ResizeHandle label="Resize sidebar" onPointerDown={startResize} className="right-0" />}
       <div className="flex items-center gap-[10px] px-2 pb-[32px] pt-1">
         <div
-          className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-[9px] text-white"
+          className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-[9px] text-brand-ink"
           style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
         >
           <Icon name="logo" size={17} />
@@ -85,7 +85,7 @@ export function Sidebar({
               {n.key === "needsyou" && needsYouCount > 0 && (
                 <span
                   className={cn(
-                    "min-w-[18px] rounded-full px-[6px] py-px text-center text-[11px] font-semibold text-white",
+                    "min-w-[18px] rounded-full px-[6px] py-px text-center text-[11px] font-semibold text-brand-ink",
                     mobile && "text-[12px]",
                   )}
                   style={{ background: "var(--brand)" }}

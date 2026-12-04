@@ -78,7 +78,7 @@ interface ThemeContextValue {
 // scope-hoisting from tripping a TDZ during SSR). Only used if a consumer renders
 // with no provider mounted, which doesn't happen in practice.
 const ThemeContext = React.createContext<ThemeContextValue>({
-  theme: { id: "dark", name: "Dark", mode: "dark", swatch: ["#0c0c0f", "#1d1d22", "#8b7cf8"] },
+  theme: { id: "dark", name: "Dark", mode: "dark", swatch: ["#0c0c0f", "#1d1d22", "#22d3ee"] },
   mode: "dark",
   setTheme: () => {},
   toggle: () => {},

@@ -150,7 +150,7 @@ export function EpicsView({
               onClick={() => openCreate({ type: "epic" })}
               aria-label="New epic"
               title="New epic"
-              className="flex h-9 w-9 items-center justify-center rounded-[9px] text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-[9px] text-brand-ink"
               style={{ background: "var(--brand)" }}
             >
               <Icon name="plus" size={15} />

@@ -240,7 +240,7 @@ function NeedsYouCard({ bead }: { bead: Bead }) {
         <button
           disabled={!canRespond}
           onClick={submit}
-          className="flex h-8 items-center gap-[6px] rounded-lg px-3 text-[12.5px] font-[550] text-white disabled:opacity-50"
+          className="flex h-8 items-center gap-[6px] rounded-lg px-3 text-[12.5px] font-[550] text-brand-ink disabled:opacity-50"
           style={{ background: "var(--brand)" }}
         >
           <Icon name="check" size={14} /> Respond
