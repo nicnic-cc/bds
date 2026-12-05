@@ -286,7 +286,9 @@ The board's two flow columns:
 
 ## 8. Screens & UX
 
-1. **Board (home).** Columns: Backlog · Ready · In Progress · Blocked · Done.
+1. **Home.** Due deferred beads and a combined activity feed across projects,
+   with a project switcher in the header. **Board** (per project) has columns:
+   Backlog · Ready · In Progress · Blocked · Done.
    Cards show id, title, type icon, priority chip, assignee, origin badge (§6),
    dep/comment counts. Drag between columns per §7. Top bar: filters (status,
    type, priority, label, assignee, text search), "exclude archived" default-on,

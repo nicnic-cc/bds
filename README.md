@@ -48,7 +48,7 @@ scotty
 ```
 
 Run `scotty` from a folder that contains a `.beads` repo to open that project,
-or from anywhere to get the project picker. It starts the production server on a
+or from anywhere to open the home dashboard. It starts the production server on a
 free port and opens your browser. Requires Node 20+ and the
 [`bd`](https://github.com/gastownhall/beads) binary on your `PATH`.
 
@@ -56,6 +56,8 @@ Other install options (development server, global copy, Docker) are below.
 
 ## Features
 
+- **Home** — due deferred beads, a combined activity feed across every project,
+  and a one-click project switcher.
 - **Board** — five columns (Backlog · Ready · In Progress · Blocked · Done).
   Cards show id, type, priority, assignee, dependency and comment counts, and
   origin. Filter by type, priority and origin, search full text, and hide or
@@ -96,6 +98,9 @@ Other install options (development server, global copy, Docker) are below.
   CLI (`bd … --json`, `BD_JSON_ENVELOPE=1`). The bridge is
   [`lib/bd.ts`](lib/bd.ts). `bd` stays the single source of truth, and the app
   adds **zero** new persisted schema.
+- The home dashboard's due list reads `defer_until` with `bd sql`, because
+  `bd export`, `bd list` and `bd show` omit the column. It runs one read per
+  project, and the snapshot caches for 30 seconds.
 - An optional Dolt provisioner in [`lib/dolt-sync.ts`](lib/dolt-sync.ts) creates
   `.beads` stubs for databases on a Dolt SQL server. It does not change bead
   data itself.
@@ -136,7 +141,7 @@ Set the human actor and allowlist, poll interval, theme and time format in
 
 If you run a Dolt SQL server, set `SCOTTY_DOLT_HOST` to provision one project per
 database. `bds` writes a `.beads` stub for each database and registers it in the
-project picker. The variable is the on/off switch.
+home dashboard's project switcher. The variable is the on/off switch.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -152,7 +157,7 @@ project picker. The variable is the on/off switch.
 Install once from a clone, then run `scotty` (or `bead-me-up-scotty`) from **any**
 directory. It starts the production server on a free port (default 3000) and
 opens your browser. Run it from a folder that has a `.beads` repo to jump
-straight to that project. Otherwise you get the project picker. Requires Node
+straight to that project. Otherwise you land on the home dashboard. Requires Node
 20+.
 
 Flags: `-p, --port <n>` · `--host <h>` · `--no-open` · `--help`.
@@ -342,15 +347,17 @@ TanStack Query (polling and optimistic drag-and-drop) · dnd-kit (board) ·
 
 ```
 app/                    # pages and API route handlers
+  api/home/route.ts     # home dashboard snapshot: due beads and merged activity
   api/p/[projectId]/beads/**   # list, create, update, status, comments, deps, archive, stream
 lib/
   bd.ts                 # the bd CLI bridge (execFile and JSON envelope)
   store.ts              # storage interface over the bd CLI
+  home.ts               # home snapshot: due rows, merged activity, 30s cache
   schema.ts             # Zod schemas and types (bd data model)
   beads-view.ts         # pure view-model helpers
   config.ts             # local settings and project registry
   dolt-sync.ts          # optional Dolt project provisioning
-components/             # board, list, drawer, views, settings
+components/             # board, list, drawer, views, settings, home dashboard
 ```
 
 ## Verify
