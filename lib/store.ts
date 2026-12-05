@@ -1,5 +1,5 @@
 import "server-only";
-import type { Bead, CreateInput, UpdateInput, DepType, DueRow } from "./schema";
+import type { Bead, CreateInput, UpdateInput, DepType } from "./schema";
 import { getProject, touchProject, ConfigError } from "./config";
 import { createBdStore, isBdAvailable } from "./bd";
 
@@ -18,8 +18,6 @@ export interface BeadsStore {
   kind: "bd";
   list(): Promise<Bead[]>;
   get(id: string): Promise<Bead | null>;
-  /** Deferred beads with a non-null `defer_until`, oldest first. */
-  dueDeferred(): Promise<DueRow[]>;
   create(input: CreateInput, actor: string): Promise<Bead>;
   update(id: string, patch: UpdateInput, actor: string): Promise<Bead>;
   /**

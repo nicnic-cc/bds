@@ -9,9 +9,9 @@ import { buildActivity, readInteractions, type ActivityItem } from "./interactio
  * One snapshot for the home dashboard: every registered project, the deferred
  * beads that are due, and one activity feed merged across projects.
  *
- * `bd export` and `bd list` do not expose `defer_until`, so the due read goes
- * through `bd sql`. The whole build is cached briefly because it spawns one
- * bd process per project for the due read and another for the bead list.
+ * One `bd export` per project feeds both the bead list and the due rows, because
+ * bd 1.3.4 includes `defer_until` in the export. The whole build is cached
+ * briefly because it spawns a bd process per project.
  */
 
 const CACHE_MS = 30_000;
@@ -74,19 +74,25 @@ async function readProject(
   try {
     // Home is a read, not an open: keep lastOpened for real project visits.
     const store = await getStore(project.id, { touch: false });
-    const [rows, beads] = await Promise.all([store.dueDeferred(), store.list()]);
+    const beads = await store.list();
     const events = readInteractions(project.path);
 
-    return {
-      due: rows.map((row) => ({
+    const due: DueItem[] = [];
+    for (const bead of beads) {
+      if (bead.status !== "deferred" || !bead.defer_until) continue;
+      due.push({
         projectId: project.id,
         projectName: project.name,
-        id: row.id,
-        title: row.title,
-        priority: row.priority,
-        issueType: row.issue_type,
-        deferUntil: row.defer_until,
-      })),
+        id: bead.id,
+        title: bead.title,
+        priority: bead.priority,
+        issueType: bead.issue_type,
+        deferUntil: bead.defer_until,
+      });
+    }
+
+    return {
+      due,
       activity: buildActivity(beads, events, humanAllowlist).map((item) => ({
         ...item,
         projectId: project.id,

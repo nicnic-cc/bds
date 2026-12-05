@@ -5,7 +5,6 @@ import path from "node:path";
 import { promisify } from "node:util";
 import {
   beadSchema,
-  dueRowSchema,
   unwrapEnvelope,
   type Bead,
   type CreateInput,
@@ -17,12 +16,6 @@ import { getConfig } from "./config";
 
 const pExecFile = promisify(execFile);
 const BD_BIN = process.env.BD_BIN || "bd";
-
-// `bd export`, `bd list` and `bd show` drop defer_until, so the home dashboard
-// reads the column from the issues table. It is bd's field, not a bds field.
-const DUE_SQL =
-  "SELECT id, title, priority, issue_type, defer_until FROM issues " +
-  "WHERE status='deferred' AND defer_until IS NOT NULL ORDER BY defer_until ASC";
 
 export class BdError extends Error {
   code?: string;
@@ -182,20 +175,6 @@ export function createBdStore(repoPath: string): BeadsStore {
           if (e instanceof BdError && e.code === "not_found") return null;
           throw e;
         }
-      });
-    },
-
-    async dueDeferred() {
-      return serializeWrite(repoPath, async () => {
-        const rows = await runBdJson<unknown>(["sql", DUE_SQL, "--readonly"], ro);
-        const parsed = dueRowSchema.array().safeParse(rows);
-        if (!parsed.success) {
-          const detail = parsed.error.issues
-            .map((i) => `${i.path.join(".")}: ${i.message}`)
-            .join("; ");
-          throw new BdError(`could not parse due beads: ${detail}`, "parse_error");
-        }
-        return parsed.data;
       });
     },
 
