@@ -17,15 +17,20 @@
 </p>
 
 <p>
-  <img src=".github/screens/board.png" alt="bds board with Backlog, Ready, In Progress, Blocked and Done columns" width="860">
+  <img src=".github/screens/home.png" alt="bds home dashboard with due deferred beads and a cross-project activity feed" width="860">
 </p>
 
 <table>
   <tr>
+    <td width="50%" align="center"><img src=".github/screens/board.png" alt="bds board with Backlog, Ready, In Progress, Blocked and Done columns"><br/><sub><b>Board — Backlog, Ready, In Progress, Blocked and Done</b></sub></td>
     <td width="50%" align="center"><img src=".github/screens/detail.png" alt="Bead detail drawer with inline editing, dependencies and comments"><br/><sub><b>Detail drawer — inline edit, dependencies and comments</b></sub></td>
-    <td width="50%" align="center"><img src=".github/screens/graph.png" alt="Interactive dependency graph"><br/><sub><b>Dependency graph</b></sub></td>
   </tr>
 </table>
+
+<p align="center">
+  <img src=".github/screens/graph.png" alt="Interactive dependency graph" width="860"><br/>
+  <sub><b>Dependency graph</b></sub>
+</p>
 
 </div>
 
@@ -98,8 +103,8 @@ Other install options (development server, global copy, Docker) are below.
   CLI (`bd … --json`, `BD_JSON_ENVELOPE=1`). The bridge is
   [`lib/bd.ts`](lib/bd.ts). `bd` stays the single source of truth, and the app
   adds **zero** new persisted schema.
-- The home dashboard's due list reads `defer_until` with `bd sql`, because
-  `bd export`, `bd list` and `bd show` omit the column. It runs one read per
+- The home dashboard's due list comes from the same `bd export` as the bead
+  list, which includes `defer_until` on bd 1.3.4. It runs one export per
   project, and the snapshot caches for 30 seconds.
 - An optional Dolt provisioner in [`lib/dolt-sync.ts`](lib/dolt-sync.ts) creates
   `.beads` stubs for databases on a Dolt SQL server. It does not change bead
