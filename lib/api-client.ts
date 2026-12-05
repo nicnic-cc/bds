@@ -1,4 +1,4 @@
-import type { Bead, CreateInput, UpdateInput, DepType } from "./schema";
+import type { Bead, CreateInput, UpdateInput, DepType, ActivityKind } from "./schema";
 import type { TimeFormat } from "./beads-view";
 
 export interface Meta {
@@ -26,6 +26,7 @@ export interface ActivityItem {
   actor: string;
   origin: "human" | "agent";
   action: string;
+  actionKind: ActivityKind;
   detail?: string;
   at: string;
 }

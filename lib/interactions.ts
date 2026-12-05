@@ -1,7 +1,7 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import type { Bead } from "./schema";
+import type { ActivityKind, Bead } from "./schema";
 import { originOf, type Origin } from "./attribution";
 
 /**
@@ -31,6 +31,8 @@ export interface ActivityItem {
   origin: Origin;
   /** Verb phrase, e.g. "closed", "claimed · In Progress", "commented". */
   action: string;
+  /** Machine-readable action kind, for the feed's icon. */
+  actionKind: ActivityKind;
   /** Optional secondary text (comment snippet, priority label). */
   detail?: string;
   at: string;
@@ -60,32 +62,36 @@ export function readInteractions(repoPath: string): RawInteraction[] {
 
 const PRIORITY_LABELS = ["Critical", "High", "Medium", "Low", "Backlog"];
 
-function statusAction(v?: string): string {
+function statusChange(v?: string): { action: string; actionKind: ActivityKind } {
   switch (v) {
     case "in_progress":
-      return "claimed · In Progress";
+      return { action: "claimed · In Progress", actionKind: "claimed" };
     case "closed":
-      return "closed";
+      return { action: "closed", actionKind: "closed" };
     case "blocked":
-      return "marked Blocked";
+      return { action: "marked Blocked", actionKind: "blocked" };
     case "deferred":
-      return "moved to Backlog";
+      return { action: "moved to Backlog", actionKind: "deferred" };
     case "open":
-      return "moved to Ready";
+      return { action: "moved to Ready", actionKind: "ready" };
     default:
-      return `set status → ${v ?? "?"}`;
+      return { action: `set status → ${v ?? "?"}`, actionKind: "status" };
   }
 }
 
 function mapFieldChange(ev: RawInteraction, title: string, origin: Origin): ActivityItem | null {
   const field = ev.extra?.field;
   let action: string;
+  let actionKind: ActivityKind = "updated";
   let detail: string | undefined;
   if (field === "status") {
-    action = statusAction(ev.extra?.new_value);
+    const change = statusChange(ev.extra?.new_value);
+    action = change.action;
+    actionKind = change.actionKind;
   } else if (field === "priority") {
     const p = Number(ev.extra?.new_value);
     action = `changed priority → P${Number.isFinite(p) ? p : "?"}`;
+    actionKind = "priority";
     if (Number.isFinite(p) && PRIORITY_LABELS[p]) detail = PRIORITY_LABELS[p];
   } else if (field) {
     action = `updated ${field}`;
@@ -99,6 +105,7 @@ function mapFieldChange(ev: RawInteraction, title: string, origin: Origin): Acti
     actor: ev.actor ?? "unknown",
     origin,
     action,
+    actionKind,
     detail,
     at: ev.created_at ?? "",
   };
@@ -137,6 +144,7 @@ export function buildActivity(
         actor: b.created_by || "unknown",
         origin: originOf(b.created_by, humanAllowlist),
         action: "created",
+        actionKind: "created",
         at: b.created_at,
       });
     }
@@ -149,6 +157,7 @@ export function buildActivity(
         actor: c.author || "unknown",
         origin: originOf(c.author, humanAllowlist),
         action: "commented",
+        actionKind: "commented",
         detail: c.text?.slice(0, 120),
         at: c.created_at,
       });
@@ -161,6 +170,7 @@ export function buildActivity(
         actor: b.assignee || b.created_by || "unknown",
         origin: originOf(b.assignee || b.created_by, humanAllowlist),
         action: "closed",
+        actionKind: "closed",
         at: b.closed_at,
       });
     }

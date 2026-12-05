@@ -2,9 +2,8 @@
 import * as React from "react";
 import { useApp } from "@/components/app-context";
 import { useActivity } from "@/hooks/use-beads";
-import { OriginBadge } from "@/components/board/bead-card";
 import { ViewHeader } from "@/components/view-header";
-import { avatarColor, initials, fmtStamp, fmtStampTitle } from "@/lib/beads-view";
+import { ActivityRow } from "@/components/activity/activity-row";
 
 /**
  * Mission Control — live activity feed. A newest-first stream of what humans and
@@ -33,43 +32,16 @@ export function ActivityView() {
           <ol className="mx-auto flex max-w-3xl flex-col">
             {items.map((it) => (
               <li key={it.id}>
-                <button
-                  data-keyboard-bead-id={it.issueId}
-                  aria-current={selectedBeadId === it.issueId ? "true" : undefined}
+                <ActivityRow
+                  item={it}
+                  timeFormat={timeFormat}
+                  selected={selectedBeadId === it.issueId}
                   onFocus={() => selectBead(it.issueId)}
-                  onClick={() => {
+                  onOpen={() => {
                     selectBead(it.issueId);
                     openDetail(it.issueId);
                   }}
-                  className={`flex w-full items-start gap-3 rounded-[10px] px-3 py-[10px] text-left hover:bg-[var(--surface-2)] focus-visible:outline-none ${
-                    selectedBeadId === it.issueId ? "ring-2 ring-inset ring-[var(--brand)]" : ""
-                  }`}
-                >
-                  <span
-                    className="mt-[1px] flex h-[26px] w-[26px] flex-shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
-                    style={{ background: avatarColor(it.actor) }}
-                  >
-                    {initials(it.actor)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-[6px] gap-y-1 text-[13px]">
-                      <span className="font-semibold">{it.actor}</span>
-                      <OriginBadge origin={it.origin} title={it.origin === "human" ? "Human" : "Agent"} />
-                      <span className="text-[var(--text-2)]">{it.action}</span>
-                      <span className="font-mono text-[11px] text-[var(--text-3)]">{it.issueId}</span>
-                    </div>
-                    <div className="truncate text-[12.5px] text-[var(--text-2)]">{it.title}</div>
-                    {it.detail && (
-                      <div className="truncate text-[12px] text-[var(--text-3)]">{it.detail}</div>
-                    )}
-                  </div>
-                  <span
-                    title={fmtStampTitle(it.at, timeFormat)}
-                    className="flex-shrink-0 whitespace-nowrap text-[11px] text-[var(--text-3)]"
-                  >
-                    {fmtStamp(it.at, timeFormat)}
-                  </span>
-                </button>
+                />
               </li>
             ))}
           </ol>

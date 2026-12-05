@@ -59,6 +59,24 @@ export type BlockingDepType = (typeof BLOCKING_DEP_TYPES)[number];
 export const PRIORITIES = [0, 1, 2, 3, 4] as const;
 export type Priority = (typeof PRIORITIES)[number];
 
+/**
+ * Action kinds behind the activity feed's icon. `buildActivity` sets one on
+ * every item so the UI never parses the action text.
+ */
+export const ACTIVITY_KINDS = [
+  "created",
+  "closed",
+  "commented",
+  "claimed",
+  "blocked",
+  "deferred",
+  "ready",
+  "priority",
+  "updated",
+  "status",
+] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+
 /** Loose enums: accept unknown values from bd without throwing (forward-compat). */
 const statusSchema = z.string();
 const typeSchema = z.string();
