@@ -92,17 +92,24 @@ async function mobileCheck(width) {
 
     await menu.click();
     await page.getByRole("heading", { name: "Project and view navigation", exact: true }).waitFor();
-    const project = page.getByRole("button", { name: "Select project, current project demo", exact: true });
-    await project.waitFor();
-    await project.click();
-    await page.getByRole("menuitem", { name: "All projects", exact: true }).click();
+    await page.locator("nav").getByRole("link", { name: "Home", exact: true }).click();
     await page.waitForURL((url) => url.pathname === "/");
-    await assertSheetClosed(page, `${width}px project selection`, { expectFocus: false });
+    await assertSheetClosed(page, `${width}px Home navigation`, { expectFocus: false });
     const reloaded = page.waitForResponse(
       (r) => r.url().includes("/api/p/demo/beads") && r.request().method() === "GET",
     );
     await page.goto(`${base}/p/demo`, { waitUntil: "domcontentloaded" });
     await reloaded;
+    await menu.waitFor();
+
+    // The wordmark in the mobile header is the one-tap route home.
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+    const reloadedAgain = page.waitForResponse(
+      (r) => r.url().includes("/api/p/demo/beads") && r.request().method() === "GET",
+    );
+    await page.goto(`${base}/p/demo`, { waitUntil: "domcontentloaded" });
+    await reloadedAgain;
     await menu.waitFor();
 
     await menu.click();
@@ -146,6 +153,10 @@ async function desktopCheck() {
       false,
       "desktop Menu trigger must be hidden",
     );
+    const home = page.locator("aside nav").getByRole("link", { name: "Home", exact: true });
+    assert.equal(await home.isVisible(), true, "desktop Sidebar must show Home");
+    await home.click();
+    await page.waitForURL((url) => url.pathname === "/");
   } finally {
     await context.close();
   }
@@ -156,7 +167,7 @@ try {
   await mobileCheck(320);
   await desktopCheck();
   assert.deepEqual(errors, [], "browser page errors");
-  console.log("PASS: demo mobile Sheet navigation at 390px and 320px, resize closure/body-lock restoration, project/view navigation, Escape/backdrop closure, Settings guidance, desktop Sidebar");
+  console.log("PASS: demo mobile Sheet navigation at 390px and 320px, resize closure/body-lock restoration, Home/view navigation, Escape/backdrop closure, Settings guidance, desktop Sidebar");
 } finally {
   await browser.close();
 }

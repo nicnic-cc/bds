@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, Plus, LayoutGrid, ChevronsUpDown } from "lucide-react";
+import { Check, Plus, ChevronsUpDown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -88,10 +88,6 @@ export function ProjectSwitcher({
           <DropdownMenuItem onClick={() => setAddOpen(true)}>
             <Plus size={14} />
             <span>Add project…</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => { onNavigate?.(); router.push("/"); }}>
-            <LayoutGrid size={14} />
-            <span>All projects</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

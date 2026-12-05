@@ -1,5 +1,7 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
+import { House } from "lucide-react";
 import { Icon } from "@/components/icons";
 import { useApp, type View } from "@/components/app-context";
 import { ProjectSwitcher } from "@/components/project-switcher";
@@ -45,7 +47,12 @@ export function Sidebar({
       )}
     >
       {!mobile && <ResizeHandle label="Resize sidebar" onPointerDown={startResize} className="right-0" />}
-      <div className="flex items-center gap-[10px] px-2 pb-[32px] pt-1">
+      <Link
+        href="/"
+        onClick={onProjectNavigate}
+        aria-label="Home"
+        className="flex items-center gap-[10px] rounded-[9px] px-2 pb-[32px] pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+      >
         <div
           className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-[9px] text-brand-ink"
           style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
@@ -55,12 +62,23 @@ export function Sidebar({
         <div className="text-sm font-[650] leading-[1.15] tracking-[-.01em]">
           bds
         </div>
-      </div>
+      </Link>
 
       <ProjectSwitcher projectId={projectId} live={live} mobile={mobile} onNavigate={onProjectNavigate} />
 
 
       <nav className="flex flex-col gap-[2px]">
+        <Link
+          href="/"
+          onClick={onProjectNavigate}
+          className={cn(
+            "flex w-full items-center gap-[10px] rounded-[9px] px-[10px] py-2 text-left text-[13.5px] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]",
+            mobile && "py-2.5 text-[15px]",
+          )}
+        >
+          <House size={17} className="flex-shrink-0" />
+          <span className="flex-1">Home</span>
+        </Link>
         {navViews().map((n) => {
           const active = view === n.key;
           return (

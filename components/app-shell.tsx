@@ -244,9 +244,13 @@ export function AppShell({ projectId }: { projectId: string }) {
               />
             </SheetContent>
           </Sheet>
-          <div className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-[var(--text)]">
+          <Link
+            href="/"
+            aria-label="Home"
+            className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-[var(--text)] hover:text-[var(--brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+          >
             bds
-          </div>
+          </Link>
         </div>
         <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
