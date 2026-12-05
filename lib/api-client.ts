@@ -33,6 +33,25 @@ export interface ActivityResponse {
   items: ActivityItem[];
 }
 
+export interface DueItem {
+  projectId: string;
+  projectName: string;
+  id: string;
+  title: string;
+  priority: number;
+  issueType: string;
+  deferUntil: string;
+}
+export interface HomeActivityItem extends ActivityItem {
+  projectId: string;
+  projectName: string;
+}
+export interface HomeError {
+  projectId: string;
+  projectName: string;
+  message: string;
+}
+
 export interface InsightsData {
   days: number;
   throughput: { date: string; human: number; agent: number; total: number }[];
@@ -57,6 +76,17 @@ export interface ProjectInfo {
 }
 export interface ProjectsResponse {
   projects: ProjectInfo[];
+}
+
+export interface HomeProject extends ProjectInfo {
+  dueCount: number;
+}
+export interface HomeResponse {
+  generatedAt: string;
+  projects: HomeProject[];
+  due: DueItem[];
+  activity: HomeActivityItem[];
+  errors: HomeError[];
 }
 
 export interface DoctorResponse {
@@ -174,6 +204,8 @@ export const api = {
   doctor: (projectId: string) => request<DoctorResponse>(`${base(projectId)}/doctor`),
 
   activity: (projectId: string) => request<ActivityResponse>(`${base(projectId)}/activity`),
+
+  home: () => request<HomeResponse>("/api/home"),
 
   insights: (projectId: string, days: number) =>
     request<InsightsData>(`${base(projectId)}/insights?days=${days}`),

@@ -139,6 +139,20 @@ export type Bead = z.infer<typeof beadSchema>;
 
 export const beadArraySchema = z.array(beadSchema);
 
+/**
+ * One row from the due-deferred read (`bd sql`). `bd export`, `bd list` and
+ * `bd show` omit `defer_until`, so this shape comes from the issues table
+ * directly. It mirrors a read-only query, not a new persisted field.
+ */
+export const dueRowSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  priority: z.coerce.number().int().min(0).max(4).default(2),
+  issue_type: z.string(),
+  defer_until: z.string(),
+});
+export type DueRow = z.infer<typeof dueRowSchema>;
+
 /** bd --json envelope: { schema_version, data } (BD_JSON_ENVELOPE=1). */
 export function unwrapEnvelope(raw: unknown): unknown {
   if (raw && typeof raw === "object" && "data" in (raw as Record<string, unknown>)) {

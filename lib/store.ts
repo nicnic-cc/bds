@@ -1,5 +1,5 @@
 import "server-only";
-import type { Bead, CreateInput, UpdateInput, DepType } from "./schema";
+import type { Bead, CreateInput, UpdateInput, DepType, DueRow } from "./schema";
 import { getProject, touchProject, ConfigError } from "./config";
 import { createBdStore, isBdAvailable } from "./bd";
 
@@ -18,6 +18,8 @@ export interface BeadsStore {
   kind: "bd";
   list(): Promise<Bead[]>;
   get(id: string): Promise<Bead | null>;
+  /** Deferred beads with a non-null `defer_until`, oldest first. */
+  dueDeferred(): Promise<DueRow[]>;
   create(input: CreateInput, actor: string): Promise<Bead>;
   update(id: string, patch: UpdateInput, actor: string): Promise<Bead>;
   /**
@@ -38,10 +40,25 @@ export interface BeadsStore {
 
 // One store per project id.
 const stores = new Map<string, BeadsStore>();
+// Projects whose lastOpened was recorded this process. The home dashboard
+// reads every project, so only a real open should count.
+const opened = new Set<string>();
 
-export async function getStore(projectId: string): Promise<BeadsStore> {
+function markOpened(projectId: string, opts: { touch?: boolean }) {
+  if (opts.touch === false || opened.has(projectId)) return;
+  opened.add(projectId);
+  touchProject(projectId);
+}
+
+export async function getStore(
+  projectId: string,
+  opts: { touch?: boolean } = {},
+): Promise<BeadsStore> {
   const cached = stores.get(projectId);
-  if (cached) return cached;
+  if (cached) {
+    markOpened(projectId, opts);
+    return cached;
+  }
 
   const project = getProject(projectId);
   if (!project) {
@@ -56,13 +73,17 @@ export async function getStore(projectId: string): Promise<BeadsStore> {
   }
   const store = createBdStore(project.path);
   stores.set(projectId, store);
-  // First resolution this session — record that the project was opened.
-  touchProject(projectId);
+  markOpened(projectId, opts);
   return store;
 }
 
 /** Reset cached store(s) — one project, or all when no id is given. */
 export function resetStore(projectId?: string) {
-  if (projectId) stores.delete(projectId);
-  else stores.clear();
+  if (projectId) {
+    stores.delete(projectId);
+    opened.delete(projectId);
+  } else {
+    stores.clear();
+    opened.clear();
+  }
 }
