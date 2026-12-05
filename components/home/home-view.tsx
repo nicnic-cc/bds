@@ -22,7 +22,6 @@ export function HomeView() {
     }
     return counts;
   }, [due, now]);
-  const dueTotal = [...dueCounts.values()].reduce((sum, n) => sum + n, 0);
   const projectCount = data?.projects.length ?? 0;
 
   return (
@@ -45,11 +44,6 @@ export function HomeView() {
             Due beads and recent activity across every project
           </div>
         </div>
-        {dueTotal > 0 && (
-          <span className="hidden h-[26px] flex-shrink-0 items-center rounded-full bg-[var(--brand-weak)] px-2.5 text-[11.5px] font-[650] text-[var(--brand)] sm:inline-flex">
-            {dueTotal} due
-          </span>
-        )}
         <HomeProjectSwitcher dueCounts={dueCounts} projectCount={projectCount} />
       </header>
 
