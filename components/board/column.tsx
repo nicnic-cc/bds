@@ -48,25 +48,31 @@ export function Column({
         {control ?? <span className="font-mono text-[10.5px] text-[var(--text-3)]">{col.cmd}</span>}
       </div>
 
+      {/* The radius and highlight sit on a wrapper, not the scroll port. A radius on
+          the scroll port clips a partly scrolled card's corner to a larger arc. */}
       <div
-        ref={setNodeRef}
         className={cn(
-          "bd-scroll flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto overflow-x-hidden rounded-xl p-[4px_4px_14px] pb-[calc(14px+env(safe-area-inset-bottom))] transition-[background,outline]",
+          "flex min-h-0 flex-1 flex-col rounded-xl transition-[background,outline]",
           dropTarget
             ? "bg-[var(--brand-weak)] outline-2 outline-dashed outline-[var(--brand)] -outline-offset-2"
             : "outline-2 outline-transparent",
         )}
       >
-        <SortableContext items={cards.map((b) => b.id)} strategy={manualSort ? verticalListSortingStrategy : () => null}>
-          {cards.map((b) => (
-            <BeadCard key={b.id} bead={b} childCount={childCounts?.get(b.id) ?? 0} />
-          ))}
-        </SortableContext>
-        {cards.length === 0 && (
-          <div className="rounded-[11px] border-[1.5px] border-dashed border-border p-[22px_12px] text-center text-[12px] text-[var(--text-3)]">
-            No beads
-          </div>
-        )}
+        <div
+          ref={setNodeRef}
+          className="bd-scroll flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto overflow-x-hidden p-[4px_4px_14px] pb-[calc(14px+env(safe-area-inset-bottom))]"
+        >
+          <SortableContext items={cards.map((b) => b.id)} strategy={manualSort ? verticalListSortingStrategy : () => null}>
+            {cards.map((b) => (
+              <BeadCard key={b.id} bead={b} childCount={childCounts?.get(b.id) ?? 0} />
+            ))}
+          </SortableContext>
+          {cards.length === 0 && (
+            <div className="rounded-[11px] border-[1.5px] border-dashed border-border p-[22px_12px] text-center text-[12px] text-[var(--text-3)]">
+              No beads
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

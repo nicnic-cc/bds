@@ -59,9 +59,9 @@ try {
 
   const card = (id) => page.locator(`[data-keyboard-bead-id="${id}"]`);
   const column = (name) => page.getByText(name, { exact: true }).locator("xpath=ancestor::section[1]");
-  // The drop zone is the element that holds a column's cards.
+  // The drop zone is the rounded wrapper that carries the highlight around a column's cards.
   const zoneHighlighted = (name) =>
-    column(name).locator("article").first().locator("xpath=..").evaluate((zone) => getComputedStyle(zone).outlineStyle === "dashed");
+    column(name).locator("article").first().locator("xpath=../..").evaluate((zone) => getComputedStyle(zone).outlineStyle === "dashed");
   const center = async (locator) => {
     const box = await locator.boundingBox();
     assert.ok(box, "drag targets must be visible");
