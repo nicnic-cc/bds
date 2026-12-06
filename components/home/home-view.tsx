@@ -29,7 +29,7 @@ export function HomeView() {
       <header className="flex flex-shrink-0 items-center gap-[12px] border-b border-border bg-[var(--surface)] p-[14px_16px] pt-[calc(env(safe-area-inset-top)+14px)] sm:px-6 sm:py-4 sm:pt-[calc(env(safe-area-inset-top)+16px)]">
         <div
           className="flex h-[34px] w-[34px] flex-shrink-0 items-center justify-center rounded-[10px] text-brand-ink"
-          style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
+          style={{ background: "var(--brand)" }}
         >
           <Icon name="logo" size={19} />
         </div>

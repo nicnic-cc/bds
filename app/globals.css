@@ -434,8 +434,8 @@ html[data-theme="rose-pine"] {
 
 /* Brief highlight when jumping to an epic from a bead's detail drawer (bead 55b). */
 @keyframes epicFlash {
-  0% { box-shadow: 0 0 0 3px var(--brand); }
-  100% { box-shadow: 0 0 0 0 transparent; }
+  0% { border-color: var(--brand); }
+  100% { border-color: var(--border); }
 }
 .epic-flash { animation: epicFlash 1.5s ease-out; }
 

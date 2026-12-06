@@ -116,10 +116,8 @@ function GateCard({ gate }: { gate: Bead }) {
       data-keyboard-bead-id={gate.id}
       aria-current={selectedBeadId === gate.id ? "true" : undefined}
       onFocus={() => selectBead(gate.id)}
-      className={`rounded-[12px] border bg-[var(--surface)] p-4 focus-visible:outline-none ${
-        selectedBeadId === gate.id
-          ? "border-[var(--brand)] ring-2 ring-[var(--brand)]/30"
-          : "border-border"
+      className={`rounded-[12px] border bg-[var(--surface)] p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${
+        selectedBeadId === gate.id ? "border-[var(--brand)]" : "border-border"
       }`}
     >
       <div className="mb-1 flex items-center gap-2">
@@ -188,10 +186,8 @@ function NeedsYouCard({ bead }: { bead: Bead }) {
       data-keyboard-bead-id={bead.id}
       aria-current={selectedBeadId === bead.id ? "true" : undefined}
       onFocus={() => selectBead(bead.id)}
-      className={`rounded-[12px] border bg-[var(--surface)] p-4 focus-visible:outline-none ${
-        selectedBeadId === bead.id
-          ? "border-[var(--brand)] ring-2 ring-[var(--brand)]/30"
-          : "border-border"
+      className={`rounded-[12px] border bg-[var(--surface)] p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${
+        selectedBeadId === bead.id ? "border-[var(--brand)]" : "border-border"
       }`}
     >
       <div className="mb-1 flex items-center gap-2">

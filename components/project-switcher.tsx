@@ -42,10 +42,7 @@ export function ProjectSwitcher({
       className={
         "h-[7px] w-[7px] flex-shrink-0 rounded-full" + (isLive ? " animate-pulse" : "")
       }
-      style={{
-        background: "#22c55e",
-        boxShadow: `0 0 0 3px #22c55e22`,
-      }}
+      style={{ background: "#22c55e" }}
     />
   );
 

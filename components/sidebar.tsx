@@ -55,7 +55,7 @@ export function Sidebar({
       >
         <div
           className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-[9px] text-brand-ink"
-          style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
+          style={{ background: "var(--brand)" }}
         >
           <Icon name="logo" size={17} />
         </div>

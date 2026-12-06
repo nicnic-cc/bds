@@ -53,10 +53,8 @@ function BeadNode({ data }: NodeProps) {
         selectBead(bead.id);
         onOpen(bead.id);
       }}
-      className={`w-[170px] cursor-pointer rounded-[11px] border bg-[var(--surface)] p-[9px_11px] shadow-[var(--shadow)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-lg)] focus-visible:outline-none ${
-        selectedBeadId === bead.id
-          ? "border-[var(--brand)] ring-2 ring-[var(--brand)]/30"
-          : "border-border"
+      className={`w-[170px] cursor-pointer rounded-[11px] border bg-[var(--surface)] p-[9px_11px] shadow-[var(--shadow)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-lg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${
+        selectedBeadId === bead.id ? "border-[var(--brand)]" : "border-border"
       }`}
     >
       <Handle

@@ -310,10 +310,8 @@ function FocusCard({ bead, showBlockers }: { bead: Bead; showBlockers?: boolean 
         selectBead(bead.id);
         openDetail(bead.id);
       }}
-      className={`cursor-pointer rounded-[11px] border bg-[var(--surface)] p-[10px_12px] shadow-[var(--shadow)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-lg)] focus-visible:outline-none ${
-        selectedBeadId === bead.id
-          ? "border-[var(--brand)] ring-2 ring-[var(--brand)]/30"
-          : "border-border"
+      className={`cursor-pointer rounded-[11px] border bg-[var(--surface)] p-[10px_12px] shadow-[var(--shadow)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-lg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${
+        selectedBeadId === bead.id ? "border-[var(--brand)]" : "border-border"
       }`}
     >
       <div className="mb-[5px] flex items-center gap-[7px]">

@@ -488,7 +488,7 @@ function CreateForm({
           onClick={submit}
           disabled={!form.title.trim() || create.isPending}
           className="flex h-[38px] items-center gap-[7px] rounded-[9px] px-4 text-[13px] font-semibold text-brand-ink disabled:opacity-50"
-          style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
+          style={{ background: "var(--brand)" }}
         >
           <Icon name="check" size={15} />
           <span>Create bead</span>

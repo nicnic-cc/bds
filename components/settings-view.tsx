@@ -238,7 +238,6 @@ function SettingsForm({ data }: { data: DoctorResponse }) {
                   style={{
                     background: "var(--surface-2)",
                     borderColor: active ? "var(--brand)" : "var(--border)",
-                    boxShadow: active ? "0 0 0 1px var(--brand)" : "none",
                   }}
                 >
                   <span className="flex h-[24px] w-[24px] flex-shrink-0 overflow-hidden rounded-[7px] border border-border">

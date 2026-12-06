@@ -189,7 +189,7 @@ export function ListView() {
                 aria-label="New bead"
                 title="New bead"
                 className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[9px] text-brand-ink ${searchOpen ? "max-md:hidden" : ""}`}
-                style={{ background: "var(--brand)", boxShadow: "0 2px 8px -2px var(--brand)" }}
+                style={{ background: "var(--brand)" }}
               >
                 <Icon name="plus" size={15} />
               </button>
@@ -319,10 +319,8 @@ function Row({
         opacity: isDragging ? 0.4 : 1,
         zIndex: isDragging ? 10 : undefined,
       }}
-      className={`flex w-full cursor-pointer items-center gap-3 rounded-[10px] border bg-[var(--surface)] px-[13px] py-[9px] text-left transition-[border-color,box-shadow] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow)] focus-visible:outline-none ${
-        selectedBeadId === bead.id
-          ? "border-[var(--brand)] ring-2 ring-[var(--brand)]/30"
-          : "border-border"
+      className={`flex w-full cursor-pointer items-center gap-3 rounded-[10px] border bg-[var(--surface)] px-[13px] py-[9px] text-left transition-[border-color,box-shadow] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${
+        selectedBeadId === bead.id ? "border-[var(--brand)]" : "border-border"
       }`}
     >
       <span
