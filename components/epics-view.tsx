@@ -205,9 +205,7 @@ export function EpicsView({
                     }
                   }}
                   title={isOpen ? "Hide children" : "Show children"}
-                  className={`flex cursor-pointer items-center gap-[14px] p-[16px_18px] focus-visible:outline-none ${
-                    selectedBeadId === e.id ? "ring-2 ring-inset ring-[var(--brand)]" : ""
-                  }`}
+                  className="flex cursor-pointer items-center gap-[14px] rounded-[inherit] p-[16px_18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand)]"
                 >
                   <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-[var(--brand-weak)] text-[var(--brand)]">
                     <Icon name="target" size={19} />
@@ -305,9 +303,7 @@ export function EpicsView({
                             selectBead(k.id);
                             openDetail(k.id);
                           }}
-                          className={`flex cursor-pointer items-center gap-[11px] rounded-[9px] p-[9px_12px] hover:bg-[var(--surface)] focus-visible:outline-none ${
-                            selectedBeadId === k.id ? "ring-2 ring-inset ring-[var(--brand)]" : ""
-                          }`}
+                          className="flex cursor-pointer items-center gap-[11px] rounded-[9px] p-[9px_12px] hover:bg-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand)]"
                         >
                           <span
                             className="h-2 w-2 flex-shrink-0 rounded-full"
