@@ -11,32 +11,53 @@
  * swallow exactly those and let every other error crash as usual.
  */
 import { closeAllSseStreams } from "./lib/sse-registry";
+import { EnvError, parseEnv, type RuntimeEnv } from "./lib/env";
+import { log } from "./lib/log";
+
+/**
+ * Check the required environment before anything else. A missing variable is a
+ * deploy mistake, so name it and stop now instead of failing on the first
+ * request. This must stay outside the workspace bootstrap catch, which is for a
+ * Dolt outage and must not swallow a config error.
+ */
+let bootEnv: RuntimeEnv;
+try {
+  bootEnv = parseEnv();
+} catch (error) {
+  if (error instanceof EnvError) {
+    log.fatal(`missing required environment variable ${error.variable}`);
+    process.exit(1);
+  }
+  throw error;
+}
 
 /**
  * Rebuild the generated bd workspaces before the server serves traffic. A
  * missing Dolt server is not fatal here: the app still starts, and a later
  * request retries discovery. Readiness (the 503 gate) is a separate check.
  */
-async function bootstrapWorkspaces() {
+async function bootstrapWorkspaces(env: RuntimeEnv) {
+  let version: string | null = null;
+  let projectCount = "unknown";
   try {
-    const [{ parseEnv }, { listProjects }, { rebuildDescriptors }] = await Promise.all([
-      import("./lib/env"),
-      import("./lib/dolt"),
-      import("./lib/workspace"),
-    ]);
-    const env = parseEnv();
+    const [{ listProjects }, { rebuildDescriptors }, { bdVersion }] =
+      await Promise.all([
+        import("./lib/dolt"),
+        import("./lib/workspace"),
+        import("./lib/bd"),
+      ]);
+    version = await bdVersion();
     const projects = await listProjects();
     rebuildDescriptors(projects, env);
-    console.log(
-      `[instrumentation] rebuilt ${projects.length} workspace descriptor(s)`,
-    );
+    projectCount = String(projects.length);
   } catch (error) {
-    console.warn(
-      `[instrumentation] workspace bootstrap skipped: ${(error as Error).message}`,
-    );
+    log.warn(`workspace bootstrap skipped: ${(error as Error).message}`);
   }
+  log.info(
+    `boot bd=${version ?? "unavailable"} dolt=${env.dolt.host}:${env.dolt.port} data=${env.dataDir} auth=${env.auth.mode} projects=${projectCount}`,
+  );
 }
-void bootstrapWorkspaces();
+void bootstrapWorkspaces(bootEnv);
 
 /**
  * `next start` drains in-flight requests on SIGINT/SIGTERM before exiting, and
@@ -50,7 +71,7 @@ const closeStreams = (sig: string) => {
   if (closing) return;
   closing = true;
   const n = closeAllSseStreams();
-  if (n > 0) console.log(`[instrumentation] ${sig}: closed ${n} open SSE stream(s)`);
+  if (n > 0) log.info(`${sig}: closed ${n} open SSE stream(s)`);
 };
 process.on("SIGINT", () => closeStreams("SIGINT"));
 process.on("SIGTERM", () => closeStreams("SIGTERM"));
@@ -62,7 +83,7 @@ const isBenignNetError = (e: unknown): boolean => {
 
 process.on("uncaughtException", (err) => {
   if (isBenignNetError(err)) {
-    console.warn(`[instrumentation] ignored benign network error: ${err.message}`);
+    log.warn(`ignored benign network error: ${err.message}`);
     return;
   }
   // Not ours to swallow — re-throw to preserve Node's default crash behavior.
@@ -71,7 +92,7 @@ process.on("uncaughtException", (err) => {
 
 process.on("unhandledRejection", (reason) => {
   if (isBenignNetError(reason)) {
-    console.warn("[instrumentation] ignored benign network rejection");
+    log.warn("ignored benign network rejection");
     return;
   }
   throw reason;

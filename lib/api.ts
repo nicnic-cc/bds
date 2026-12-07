@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { BdError } from "./bd";
 import { ConfigError } from "./config";
 import { EnvError } from "./env";
+import { log } from "./log";
 import { DoltUnavailableError } from "./projects";
 
 export function ok(data: unknown, init?: number) {
@@ -11,19 +12,19 @@ export function ok(data: unknown, init?: number) {
 }
 
 export function fail(err: unknown) {
+  let response: NextResponse;
   if (err instanceof ZodError) {
-    return NextResponse.json(
+    response = NextResponse.json(
       { error: "Invalid input", issues: err.issues, code: "invalid_input" },
       { status: 400 },
     );
-  }
-  if (err instanceof BdError) {
+  } else if (err instanceof BdError) {
     // A blocked write on a stale schema is a precondition conflict, not a bad
     // request: the client sent nothing wrong and retrying verbatim will work
     // once the DB is migrated. The raw bd output rides along as `detail` so the
     // UI can offer a "show technical details" expander without re-deriving it.
     if (err.code === "schema_migration_required") {
-      return NextResponse.json(
+      response = NextResponse.json(
         {
           error: "This project's beads database needs a one-time upgrade.",
           code: err.code,
@@ -31,43 +32,54 @@ export function fail(err: unknown) {
         },
         { status: 409 },
       );
+    } else {
+      // parse_error means bd's output drifted from our schema — a server-side
+      // integration failure, not a bad client request. A timeout is the same:
+      // the request was fine and the server's dependency was too slow.
+      const status =
+        err.code === "bd_timeout"
+          ? 503
+          : err.code === "not_found"
+            ? 404
+            : err.code === "parse_error"
+              ? 500
+              : 400;
+      response = NextResponse.json(
+        { error: err.message, code: err.code },
+        { status },
+      );
     }
-    // parse_error means bd's output drifted from our schema — a server-side
-    // integration failure, not a bad client request. A timeout is the same: the
-    // request was fine and the server's dependency was too slow.
-    const status =
-      err.code === "bd_timeout"
-        ? 503
-        : err.code === "not_found"
-          ? 404
-          : err.code === "parse_error"
-            ? 500
-            : 400;
-    return NextResponse.json({ error: err.message, code: err.code }, { status });
-  }
-  if (err instanceof ConfigError) {
+  } else if (err instanceof ConfigError) {
     const status =
       err.code === "unknown_project"
         ? 404
         : err.code === "bd_unavailable"
           ? 503
           : 400;
-    return NextResponse.json({ error: err.message, code: err.code }, { status });
-  }
-  if (err instanceof DoltUnavailableError) {
+    response = NextResponse.json(
+      { error: err.message, code: err.code },
+      { status },
+    );
+  } else if (err instanceof DoltUnavailableError) {
     // The configured server could not be reached. Never answer with an empty
     // project list: the UI must show the outage instead of "no projects".
-    return NextResponse.json(
+    response = NextResponse.json(
       { error: "The Dolt server is unreachable.", code: err.code },
       { status: 503 },
     );
-  }
-  if (err instanceof EnvError) {
-    return NextResponse.json(
+  } else if (err instanceof EnvError) {
+    response = NextResponse.json(
       { error: err.message, code: err.code },
       { status: 500 },
     );
+  } else {
+    // An unknown failure can carry internals (a DSN, file paths, bd output).
+    // The log keeps the detail; the client gets only the generic message.
+    response = NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
-  const message = err instanceof Error ? err.message : "Internal error";
-  return NextResponse.json({ error: message }, { status: 500 });
+
+  if (response.status >= 500) {
+    log.error(`request failed (${response.status})`, err);
+  }
+  return response;
 }

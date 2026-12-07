@@ -1,6 +1,7 @@
 import "server-only";
 import { createPool, type Pool } from "mysql2/promise";
 import { parseEnv, type RuntimeEnv } from "./env";
+import { log } from "./log";
 import { discoverProjects, doltSource, type Project } from "./projects";
 
 /**
@@ -76,7 +77,9 @@ export async function listProjects(): Promise<Project[]> {
   const env = parseEnv();
   const source = doltSource((sql, params) => queryRows(sql, params, env));
 
-  const projects = await discoverProjects(source, env.dolt);
+  const projects = await discoverProjects(source, env.dolt, (message) =>
+    log.warn(message),
+  );
   cache = { at: Date.now(), projects };
   return projects;
 }

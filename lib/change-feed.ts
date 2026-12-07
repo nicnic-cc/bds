@@ -2,6 +2,7 @@ import "server-only";
 import { EventEmitter } from "node:events";
 import { queryRows } from "./dolt";
 import { parsePollSeconds } from "./env";
+import { log } from "./log";
 import { isValidProjectDatabase } from "./projects";
 
 /**
@@ -115,7 +116,7 @@ async function poll(projectId: string, entry: Entry): Promise<void> {
     // Log each distinct failure once, not on every retry.
     if (message !== entry.lastError) {
       entry.lastError = message;
-      console.warn(`[change-feed] ${projectId}: ${message}`);
+      log.warn(`${projectId}: ${message}`);
     }
     schedule(projectId, entry, backoffMs(entry.failures));
   }

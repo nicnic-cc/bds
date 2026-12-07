@@ -195,6 +195,28 @@ export async function isBdAvailable(): Promise<boolean> {
   return availability;
 }
 
+let cachedVersion: string | null | undefined;
+
+/**
+ * The bd binary's version banner, checked once per process. Boot logs it; a
+ * missing binary is reported as unavailable rather than failing startup.
+ */
+export async function bdVersion(): Promise<string | null> {
+  if (cachedVersion !== undefined) return cachedVersion;
+  const env = parseEnv();
+  try {
+    const { stdout } = await pExecFile(bdBin(), ["--version"], {
+      env: bdEnv(env),
+      timeout: bdTimeoutMs(env),
+      killSignal: "SIGKILL",
+    });
+    cachedVersion = stdout.trim() || null;
+  } catch {
+    cachedVersion = null;
+  }
+  return cachedVersion;
+}
+
 export function createBdStore(repoPath: string): BeadsStore {
   const ro = { repoPath };
   const rw = (actor: string) => ({ repoPath, actor });

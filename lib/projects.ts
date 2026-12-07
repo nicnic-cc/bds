@@ -122,13 +122,10 @@ export async function discoverProjects(
   const projects: Project[] = [];
 
   for (const database of names) {
-    if (!accepted.has(database)) {
-      if (!logged.has(database)) {
-        logged.add(database);
-        log(`[projects] skipped database "${database}"`);
-      }
-      continue;
-    }
+    // A database the filters excluded (system schema, allowlist miss) is not a
+    // failure. Logging each one on every discovery refresh buries the ones that
+    // are: a candidate with no readable `_project_id`.
+    if (!accepted.has(database)) continue;
     try {
       const projectId = await source.readProjectId(database);
       if (!projectId) {

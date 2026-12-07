@@ -8,6 +8,7 @@
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { parseAuth, type AuthMode, type AuthSettings } from "./env";
+import { log } from "./log";
 
 export const SESSION_COOKIE = "bds_session";
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -171,8 +172,8 @@ function noneModeAllowed(config: AuthSettings): boolean {
   if (config.allowInsecure) return true;
   if (!warnedNoneRefused) {
     warnedNoneRefused = true;
-    console.error(
-      "[bds] error auth mode none requires BDS_ALLOW_INSECURE=1; refusing every request until it is set.",
+    log.error(
+      "auth mode none requires BDS_ALLOW_INSECURE=1; refusing every request until it is set.",
     );
   }
   return false;
