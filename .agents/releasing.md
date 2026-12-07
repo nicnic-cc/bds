@@ -12,7 +12,7 @@ git push <public-mirror> vX.Y.Z-bds.N
 gh release create vX.Y.Z-bds.N --generate-notes
 ```
 
-The public mirror is the GitHub fork. The `gh` token needs write access.
+The public mirror is the GitHub fork. Both commands need an account that can write to it.
 
 The `bds-release-on-tag` epic will build and publish the image in CI. Until it lands, build the image from the tag by hand.
 
