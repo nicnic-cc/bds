@@ -27,8 +27,8 @@ const nextConfig: NextConfig = {
   },
   // Dev requests through a reverse proxy carry the public hostname. Without an
   // entry here, Next blocks the HMR socket and the page never hydrates. Set
-  // SCOTTY_DEV_ORIGINS to a comma-separated list of the hosts you browse by.
-  allowedDevOrigins: process.env.SCOTTY_DEV_ORIGINS?.split(",")
+  // BDS_DEV_ORIGINS to a comma-separated list of the hosts you browse by.
+  allowedDevOrigins: process.env.BDS_DEV_ORIGINS?.split(",")
     .map((host) => host.trim())
     .filter(Boolean) ?? [],
   logging: {

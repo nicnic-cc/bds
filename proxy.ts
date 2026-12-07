@@ -17,7 +17,7 @@ import { currentIdentity, isPublicPath, safeNext } from "@/lib/auth";
  * 3. Origin: refuse a write sent from another website. Runs after
  *    authentication, so an anonymous cross-site write is a plain 401.
  *
- * Then the viewer-mode guard (SCOTTY_READ_ONLY=1) refuses project-data
+ * Then the viewer-mode guard (BDS_READ_ONLY=1) refuses project-data
  * mutations. That is a viewing preference, not access control, so it stays
  * after authentication.
  *

@@ -1,8 +1,8 @@
 // Run only against an isolated demo server.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-const base = process.env.SCOTTY_TEST_URL;
-assert.ok(base, 'Set SCOTTY_TEST_URL to an isolated demo server');
+const base = process.env.BDS_TEST_URL;
+assert.ok(base, 'Set BDS_TEST_URL to an isolated demo server');
 const bead = (id, extra = {}) => ({ id, title: id, status: 'open', issue_type: 'task', priority: 1,
   labels: [], dependencies: [], created_at: '2026-09-01T00:00:00Z', updated_at: '2026-09-08T00:00:00Z', ...extra });
 const dep = (type, target) => ({ type, depends_on_id: target });

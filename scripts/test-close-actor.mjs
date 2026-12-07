@@ -9,9 +9,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const base = process.env.SCOTTY_TEST_URL;
+const base = process.env.BDS_TEST_URL;
 const dataDir = process.env.BDS_TEST_DATA_DIR;
-assert.ok(base, 'Set SCOTTY_TEST_URL to the fixture app (node scripts/lib/server-fixture.mjs)');
+assert.ok(base, 'Set BDS_TEST_URL to the fixture app (node scripts/lib/server-fixture.mjs)');
 assert.ok(dataDir, 'Set BDS_TEST_DATA_DIR from scripts/lib/server-fixture.mjs');
 try { execFileSync('bd', ['--version'], { stdio: 'ignore' }); } catch {
   console.log('SKIP close actor: bd is not installed');

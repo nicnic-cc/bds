@@ -1,6 +1,6 @@
 // Starts the built app against the local Dolt fixture for the Playwright
 // scripts. Run: node scripts/lib/server-fixture.mjs, export the printed
-// SCOTTY_TEST_URL and BDS_TEST_DATA_DIR, then run each script in its own
+// BDS_TEST_URL and BDS_TEST_DATA_DIR, then run each script in its own
 // process. It starts read-only (the scripts unlock per browser) with auth off.
 // Ctrl+C stops the server and deletes its temp BDS_DATA_DIR.
 import { spawn } from "node:child_process";
@@ -129,7 +129,7 @@ export async function startServer(options = {}) {
         BDS_DATA_DIR: dataDir,
         BDS_ACTOR: actor,
         BEADS_ACTOR: actor,
-        ...(readOnly ? { SCOTTY_READ_ONLY: "1" } : {}),
+        ...(readOnly ? { BDS_READ_ONLY: "1" } : {}),
         ...authEnv(options),
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -171,7 +171,7 @@ function isMain() {
 if (isMain()) {
   const server = await startServer({ auth: "none", readOnly: true });
   const env = [
-    `SCOTTY_TEST_URL=${server.base}`,
+    `BDS_TEST_URL=${server.base}`,
     `BDS_TEST_DATA_DIR=${server.dataDir}`,
     `BDS_TEST_DOLT_HOST=${fixture.host}`,
     `BDS_TEST_DOLT_PORT=${fixture.port}`,

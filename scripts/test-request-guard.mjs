@@ -42,8 +42,8 @@ assert.match(originRefusal.error, /tracker\.example/);
 assert.match(originRefusal.error, /BDS_ALLOWED_HOSTS=tracker\.example/);
 
 // ── Against the running app ─────────────────────────────────────────────────
-const target = process.env.SCOTTY_TEST_URL;
-assert.ok(target, 'Set SCOTTY_TEST_URL to the fixture app (node scripts/lib/server-fixture.mjs)');
+const target = process.env.BDS_TEST_URL;
+assert.ok(target, 'Set BDS_TEST_URL to the fixture app (node scripts/lib/server-fixture.mjs)');
 
 function request(origin, method, path, headers = {}, body) {
   const { hostname, port } = new URL(origin);

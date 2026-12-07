@@ -353,7 +353,7 @@ These are display controls for the current Focus visit. They do not change bead
 data or the project landing-view preference. Keyboard navigation, detail links
 and read-only protections also work in the grouped layout.
 
-Set `SCOTTY_LANE_PREFIX=ctx:` to enable lane filters from labels such as
+Set `BDS_LANE_PREFIX=ctx:` to enable lane filters from labels such as
 `ctx:frontend`. Without a prefix, lane filters are hidden. If a selected lane
 vanishes during a live refresh, Focus shows all lanes again.
 
@@ -372,7 +372,7 @@ session cookie preserves it through reloads, and browser session restoration may
 also restore that cookie. Other browser sessions are unaffected. Settings lets
 you enable it again after dismissing the banner.
 
-Set `SCOTTY_READ_ONLY=1` (or `true`) on the container to make read-only the
+Set `BDS_READ_ONLY=1` (or `true`) on the container to make read-only the
 default for new browser sessions. A browser can explicitly override that default
 from the banner. This is a viewing preference, not a permissions system. Project
 write requests are rejected by the server while the requesting browser is

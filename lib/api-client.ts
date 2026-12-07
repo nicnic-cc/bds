@@ -9,9 +9,9 @@ export interface Meta {
   archiveMode: "label" | "off";
   archiveLabel: string;
   timeFormat: TimeFormat;
-  /** Viewer mode (SCOTTY_READ_ONLY): the server refuses writes; the UI hides them. */
+  /** Viewer mode (BDS_READ_ONLY): the server refuses writes; the UI hides them. */
   readOnly?: boolean;
-  /** Label prefix (SCOTTY_LANE_PREFIX) that partitions work into Focus-view lane chips. */
+  /** Label prefix (BDS_LANE_PREFIX) that partitions work into Focus-view lane chips. */
   lanePrefix?: string | null;
 }
 export interface BeadsResponse {

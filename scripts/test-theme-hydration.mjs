@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-const base=process.env.SCOTTY_TEST_URL;
-assert.ok(base,'Set SCOTTY_TEST_URL to an isolated development server');
+const base=process.env.BDS_TEST_URL;
+assert.ok(base,'Set BDS_TEST_URL to an isolated development server');
 const browser=await chromium.launch();
 // The theme toggle lives in the command palette now. The page paints the
 // default dark theme before hydration, so retry the shortcut until its

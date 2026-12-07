@@ -74,7 +74,7 @@ export class ConfigError extends Error {
 }
 
 /**
- * SCOTTY_READ_ONLY=1 (or "true") supplies the default for new browser sessions.
+ * BDS_READ_ONLY=1 (or "true") supplies the default for new browser sessions.
  * The session cookie overrides that default when the user changes the mode.
  * In the effective read-only mode, project writes are refused server-side and
  * editing controls are disabled. App settings remain available.
@@ -88,18 +88,18 @@ export function isReadOnly(request?: Request): boolean {
     .find((v) => v.startsWith(`${VIEWER_MODE_COOKIE}=`))?.slice(VIEWER_MODE_COOKIE.length + 1);
   if (cookie === "read-only") return true;
   if (cookie === "editing") return false;
-  const v = process.env.SCOTTY_READ_ONLY;
+  const v = process.env.BDS_READ_ONLY;
   return v === "1" || v === "true";
 }
 
 /**
- * Focus-view lane chips: SCOTTY_LANE_PREFIX names a label prefix (e.g. "ctx:")
+ * Focus-view lane chips: BDS_LANE_PREFIX names a label prefix (e.g. "ctx:")
  * whose values partition work into lanes/teams/areas. When set, the Focus view
  * offers one filter chip per lane label found on the visible beads. Unset →
  * no chips (the feature is invisible).
  */
 export function lanePrefix(): string | null {
-  return process.env.SCOTTY_LANE_PREFIX || null;
+  return process.env.BDS_LANE_PREFIX || null;
 }
 
 // Duplicated from lib/data-dir.ts on purpose: a runtime import would break
