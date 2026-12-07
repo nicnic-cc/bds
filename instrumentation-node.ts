@@ -13,6 +13,32 @@
 import { closeAllSseStreams } from "./lib/sse-registry";
 
 /**
+ * Rebuild the generated bd workspaces before the server serves traffic. A
+ * missing Dolt server is not fatal here: the app still starts, and a later
+ * request retries discovery. Readiness (the 503 gate) is a separate check.
+ */
+async function bootstrapWorkspaces() {
+  try {
+    const [{ parseEnv }, { listProjects }, { rebuildDescriptors }] = await Promise.all([
+      import("./lib/env"),
+      import("./lib/dolt"),
+      import("./lib/workspace"),
+    ]);
+    const env = parseEnv();
+    const projects = await listProjects();
+    rebuildDescriptors(projects, env);
+    console.log(
+      `[instrumentation] rebuilt ${projects.length} workspace descriptor(s)`,
+    );
+  } catch (error) {
+    console.warn(
+      `[instrumentation] workspace bootstrap skipped: ${(error as Error).message}`,
+    );
+  }
+}
+void bootstrapWorkspaces();
+
+/**
  * `next start` drains in-flight requests on SIGINT/SIGTERM before exiting, and
  * the SSE stream above never completes on its own — so with a browser tab open
  * the server would wait forever and Ctrl+C would appear to do nothing. Close

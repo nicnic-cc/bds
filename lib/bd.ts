@@ -13,9 +13,49 @@ import {
 } from "./schema";
 import type { BeadsStore, DoctorInfo } from "./store";
 import { getConfig } from "./config";
+import { parseEnv } from "./env";
 
 const pExecFile = promisify(execFile);
-const BD_BIN = process.env.BD_BIN || "bd";
+
+function bdBin(): string {
+  return process.env.BDS_BD_BIN?.trim() || "bd";
+}
+
+/**
+ * The connection environment every bd call needs. bd reads the server address
+ * from the workspace descriptor, but the password, TLS switch and commit policy
+ * come from the environment. `BD_DOLT_AUTO_COMMIT=on` makes each write commit,
+ * which the change feed and Dolt history both depend on.
+ */
+function bdEnv(actor?: string): NodeJS.ProcessEnv {
+  const env = parseEnv();
+  const next: NodeJS.ProcessEnv = {
+    ...process.env,
+    BEADS_DOLT_PASSWORD: env.dolt.password,
+    BD_JSON_ENVELOPE: "1",
+    BD_DOLT_AUTO_COMMIT: "on",
+  };
+  if (env.dolt.tls) next.BEADS_DOLT_SERVER_TLS = "1";
+  else delete next.BEADS_DOLT_SERVER_TLS;
+  if (actor) next.BEADS_ACTOR = actor;
+  else delete next.BEADS_ACTOR;
+  return next;
+}
+
+function descriptorDetails(workspaceDir: string): { database: string; projectId: string } {
+  try {
+    const meta = JSON.parse(
+      fs.readFileSync(path.join(workspaceDir, ".beads", "metadata.json"), "utf8"),
+    ) as Record<string, unknown>;
+    return {
+      database:
+        typeof meta.dolt_database === "string" ? meta.dolt_database : path.basename(workspaceDir),
+      projectId: typeof meta.project_id === "string" ? meta.project_id : "",
+    };
+  } catch {
+    return { database: path.basename(workspaceDir), projectId: "" };
+  }
+}
 
 export class BdError extends Error {
   code?: string;
@@ -34,15 +74,12 @@ async function runBdRaw(
   args: string[],
   opts: { repoPath: string; actor?: string },
 ): Promise<string> {
+  const env = bdEnv(opts.actor);
   try {
-    const { stdout } = await pExecFile(BD_BIN, args, {
+    const { stdout } = await pExecFile(bdBin(), args, {
       cwd: opts.repoPath,
       maxBuffer: 32 * 1024 * 1024,
-      env: {
-        ...process.env,
-        BD_JSON_ENVELOPE: "1",
-        ...(opts.actor ? { BEADS_ACTOR: opts.actor } : {}),
-      },
+      env,
     });
     return stdout;
   } catch (err: unknown) {
@@ -111,20 +148,19 @@ function serializeWrite<T>(repoPath: string, fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
-const availabilityCache = new Map<string, boolean>();
+// The availability of the bd binary does not depend on a project folder, so it
+// is checked once per process.
+let availability: boolean | undefined;
 
-export async function isBdAvailable(repoPath: string): Promise<boolean> {
-  const hit = availabilityCache.get(repoPath);
-  if (hit !== undefined) return hit;
-  let ok = false;
+export async function isBdAvailable(): Promise<boolean> {
+  if (availability !== undefined) return availability;
   try {
-    await pExecFile(BD_BIN, ["--version"], { timeout: 5000 });
-    ok = fs.existsSync(path.join(repoPath, ".beads"));
+    await pExecFile(bdBin(), ["--version"], { timeout: 5000 });
+    availability = true;
   } catch {
-    ok = false;
+    availability = false;
   }
-  availabilityCache.set(repoPath, ok);
-  return ok;
+  return availability;
 }
 
 export function createBdStore(repoPath: string): BeadsStore {
@@ -303,23 +339,45 @@ export function createBdStore(repoPath: string): BeadsStore {
     },
 
     async doctor(): Promise<DoctorInfo> {
+      const env = parseEnv();
+      const details = descriptorDetails(repoPath);
+      let version: string | undefined;
+      let schemaVersion: string | null = null;
+      let ok = true;
+      let message = `Connected to ${details.database} on ${env.dolt.host}:${env.dolt.port}`;
       try {
-        const { stdout } = await pExecFile(BD_BIN, ["--version"], { cwd: repoPath });
-        return {
-          kind: "bd",
-          ok: true,
-          version: stdout.trim(),
-          repoPath,
-          message: `Connected to bd at ${repoPath}`,
-        };
+        const { stdout } = await pExecFile(bdBin(), ["--version"], {
+          cwd: repoPath,
+          env: bdEnv(),
+        });
+        version = stdout.trim();
       } catch (e) {
-        return {
-          kind: "bd",
-          ok: false,
-          repoPath,
-          message: (e as Error).message,
-        };
+        ok = false;
+        message = (e as Error).message;
       }
+      if (ok) {
+        try {
+          const info = await runBdJson<{ schema?: { schema_version?: string } }>(
+            ["info", "--schema"],
+            ro,
+          );
+          schemaVersion = info.schema?.schema_version ?? null;
+        } catch {
+          // Schema details are diagnostic only; the version check already passed.
+        }
+      }
+      return {
+        kind: "bd",
+        ok,
+        version,
+        schemaVersion,
+        host: env.dolt.host,
+        port: env.dolt.port,
+        database: details.database,
+        projectId: details.projectId,
+        repoPath: `${env.dolt.host}:${env.dolt.port}`,
+        message,
+      };
     },
   };
 }

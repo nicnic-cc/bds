@@ -93,9 +93,14 @@ export interface DoctorResponse {
   kind: "bd";
   ok: boolean;
   version?: string;
+  schemaVersion?: string | null;
+  host: string;
+  port: number;
+  database: string;
+  projectId: string;
   repoPath: string;
   message: string;
-  project: { id: string; name: string; path: string } | null;
+  project: { id: string; name: string } | null;
   config: {
     humanActor: string;
     humanAllowlist: string[];

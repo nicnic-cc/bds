@@ -13,7 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ project
     const info = await store.doctor();
     return ok({
       ...info,
-      project: project ? { id: project.id, name: project.name, path: project.path } : null,
+      project: project ? { id: project.id, name: project.name } : null,
       config: cfg,
     });
   } catch (e) {

@@ -6,28 +6,46 @@ import { execFileSync } from "node:child_process";
 import type { TimeFormat } from "./beads-view";
 
 /**
- * Local app config (NOT stored in beads). Lives as a small JSON file under the
- * OS config dir. Holds the human actor used to stamp writes, the human allowlist
- * for origin detection, the poll interval, and the registry of beads projects
- * the app knows about.
- *
- * Project identity is per-request (driven by the /p/<projectId> URL), so the
- * "active" project is NOT stored here — only the durable list of discovered ones.
+ * A resolved project: its generated workspace descriptor and the database id
+ * used in URLs. Defined here rather than imported from lib/workspace so this
+ * module stays loadable by Node's type stripping in scripts/test-actor-default.mjs
+ * (Node needs explicit extensions on runtime imports; TypeScript forbids them).
  */
-export interface ProjectEntry {
+export interface ProjectDescriptor {
   id: string;
   name: string;
   path: string;
-  /** ISO timestamps. */
-  addedAt: string;
-  lastOpened: string;
 }
 
+// Mirrors lib/projects.ts. Duplicated so this module has no runtime imports;
+// it keeps the same filesystem- and URL-safe rule.
+const PROJECT_DATABASE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const MAX_PROJECT_NAME = 64;
+
+/**
+ * Resolve a project id to its generated descriptor. Synchronous because the
+ * page metadata and the board's other routes look a project up while rendering.
+ * The descriptor exists once discovery has run at boot or on demand.
+ */
+export function getProject(projectId: string): ProjectDescriptor | undefined {
+  if (projectId.length > MAX_PROJECT_NAME || !PROJECT_DATABASE_NAME.test(projectId)) {
+    return undefined;
+  }
+  const dataDir = process.env.BDS_DATA_DIR?.trim() || "/data";
+  const dir = path.join(dataDir, "workspaces", projectId);
+  if (!fs.existsSync(path.join(dir, ".beads", "metadata.json"))) return undefined;
+  return { id: projectId, name: projectId, path: dir };
+}
+
+/**
+ * Local app config (NOT stored in beads). Lives as a small JSON file under the
+ * OS config dir. Holds the human actor used to stamp writes, the human allowlist
+ * for origin detection, the poll interval, and board orders.
+ */
 export interface AppConfig {
   humanActor: string;
   humanAllowlist: string[];
   pollIntervalMs: number;
-  projects: ProjectEntry[];
   /**
    * Manual board ordering, kept app-local (NOT in beads): projectId → columnId →
    * ordered bead ids. Lets users drag beads within a column to set work order.
@@ -120,14 +138,17 @@ function defaults(): AppConfig {
   // user.name, then the OS user. If bds stamped writes with the OS name
   // while `bd update --claim` used the git name, bd would refuse to let the UI
   // close beads the user claimed from the CLI.
-  const humanActor = process.env.BEADS_ACTOR || gitUserName() || osUserName();
+  const humanActor =
+    process.env.BDS_ACTOR?.trim() ||
+    process.env.BEADS_ACTOR ||
+    gitUserName() ||
+    osUserName();
   return {
     humanActor,
     humanAllowlist: [humanActor],
     // Fallback refresh interval. The SSE change stream (see lib/beads-watch)
     // drives fast updates; this interval only backstops a dropped stream.
     pollIntervalMs: 30000,
-    projects: [],
     orders: {},
     archiveMode: "label",
     archiveLabel: "archived",
@@ -135,82 +156,13 @@ function defaults(): AppConfig {
   };
 }
 
-// ---- helpers -------------------------------------------------------------
-
-function hasBeads(p: string): boolean {
-  try {
-    return fs.existsSync(path.join(p, ".beads"));
-  } catch {
-    return false;
-  }
-}
-function realpathOrSelf(p: string): string {
-  try {
-    return fs.realpathSync(p);
-  } catch {
-    return path.resolve(p);
-  }
-}
-function sameDir(a: string, b: string): boolean {
-  return realpathOrSelf(a) === realpathOrSelf(b);
-}
-function slug(s: string): string {
-  return (
-    s
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "project"
-  );
-}
-function makeId(absPath: string, taken: Set<string>): string {
-  const base = slug(path.basename(absPath));
-  let id = base;
-  while (taken.has(id)) {
-    id = `${base}-${Math.random().toString(36).slice(2, 6)}`;
-  }
-  return id;
-}
-function makeEntry(inputPath: string, taken: Set<string>): ProjectEntry {
-  const abs = path.resolve(inputPath);
-  const now = new Date().toISOString();
-  return {
-    id: makeId(abs, taken),
-    name: path.basename(abs) || abs,
-    path: abs,
-    addedAt: now,
-    lastOpened: now,
-  };
-}
-
-/** Drop malformed registry entries so a bad config file never crashes startup. */
-function sanitizeProjects(input: unknown): ProjectEntry[] {
-  if (!Array.isArray(input)) return [];
-  const out: ProjectEntry[] = [];
-  const seen = new Set<string>();
-  for (const it of input) {
-    if (!it || typeof it !== "object") continue;
-    const e = it as Record<string, unknown>;
-    if (typeof e.id !== "string" || typeof e.path !== "string") continue;
-    if (seen.has(e.id)) continue;
-    seen.add(e.id);
-    out.push({
-      id: e.id,
-      path: e.path,
-      name: typeof e.name === "string" && e.name ? e.name : path.basename(e.path) || e.path,
-      addedAt: typeof e.addedAt === "string" ? e.addedAt : new Date().toISOString(),
-      lastOpened: typeof e.lastOpened === "string" ? e.lastOpened : new Date().toISOString(),
-    });
-  }
-  return out;
-}
-
 // ---- load / persist ------------------------------------------------------
 
 let cached: AppConfig | null = null;
 
 /**
- * Persist the config, preserving any unknown keys already on disk (e.g. the
- * legacy `repoPath` field) so older app versions can still read them.
+ * Persist the config. Unknown keys stay so a newer version's settings are not
+ * lost by an older one, but the retired project registry is dropped for good.
  */
 function persist(cfg: AppConfig): void {
   cached = cfg;
@@ -222,10 +174,25 @@ function persist(cfg: AppConfig): void {
     } catch {
       base = {};
     }
-    const next = { ...base, ...cfg };
+    const next: Record<string, unknown> = { ...base, ...cfg };
+    delete next.projects;
+    delete next.repoPath;
     fs.writeFileSync(configFile(), JSON.stringify(next, null, 2), "utf8");
   } catch {
     /* best-effort; config still applies for the session */
+  }
+}
+
+/** Drop the retired project registry from an old config file on first read. */
+function stripRegistry(onDisk: Record<string, unknown>): void {
+  if (!("projects" in onDisk) && !("repoPath" in onDisk)) return;
+  const cleaned = { ...onDisk };
+  delete cleaned.projects;
+  delete cleaned.repoPath;
+  try {
+    fs.writeFileSync(configFile(), JSON.stringify(cleaned, null, 2), "utf8");
+  } catch {
+    /* best-effort; nothing reads the registry either way */
   }
 }
 
@@ -233,12 +200,13 @@ export function getConfig(): AppConfig {
   if (cached) return cached;
   const d = defaults();
 
-  let onDisk: (Partial<AppConfig> & { repoPath?: string }) | null = null;
+  let onDisk: Partial<AppConfig> | null = null;
   try {
     onDisk = JSON.parse(fs.readFileSync(configFile(), "utf8"));
   } catch {
     onDisk = null;
   }
+  if (onDisk) stripRegistry(onDisk as Record<string, unknown>);
 
   // Before 0.3.1 the computed default (the OS user) was written to disk along
   // with the first project, so an unchosen OS username on disk is a stale
@@ -256,7 +224,6 @@ export function getConfig(): AppConfig {
         : storedAllowlist,
     pollIntervalMs:
       typeof onDisk?.pollIntervalMs === "number" ? onDisk.pollIntervalMs : d.pollIntervalMs,
-    projects: sanitizeProjects(onDisk?.projects),
     orders:
       onDisk?.orders && typeof onDisk.orders === "object" && !Array.isArray(onDisk.orders)
         ? (onDisk.orders as Record<string, Record<string, string[]>>)
@@ -270,40 +237,23 @@ export function getConfig(): AppConfig {
     humanActorChosen: onDisk?.humanActorChosen === true,
   };
 
-  // One-time migration: back-fill the registry from the legacy single repoPath
-  // (or BEADS_REPO / cwd) when no projects array exists yet.
-  let migrated = false;
-  if (!onDisk || onDisk.projects === undefined) {
-    const legacyPath = onDisk?.repoPath || process.env.BEADS_REPO || process.cwd();
-    if (
-      legacyPath &&
-      hasBeads(legacyPath) &&
-      !merged.projects.some((p) => sameDir(p.path, legacyPath))
-    ) {
-      merged.projects.push(makeEntry(legacyPath, new Set(merged.projects.map((p) => p.id))));
-      migrated = true;
-    }
-  }
-
   cached = merged;
-  // Persist the migrated entry so its id is stable across restarts.
-  if (migrated) persist(merged);
   return cached;
 }
 
 /**
- * The actor to close a bead as. bd refuses to close a claimed bead as anyone
- * but its assignee. Before 0.3.1 bds wrote as the OS user, so beads people
- * assigned to themselves then still carry that name. It is the same person on
- * this machine, so close those as it rather than failing — #61 in reverse.
- * Every other assignee (a teammate, an agent) keeps bd's protection.
+ * The actor every bd write runs as. The configured `BDS_ACTOR` owns the
+ * database, so closing never guesses from the OS or git user or from bd's
+ * assignee bookkeeping.
  */
-export function closeActor(assignee: string | null | undefined): string {
-  const { humanActor } = getConfig();
-  return assignee && assignee !== humanActor && assignee === osUserName() ? assignee : humanActor;
+export function closeActor(assignee?: string | null): string {
+  // Kept in the signature because callers pass bd's assignee; ownership comes
+  // from the one configured operator, never from that bookkeeping.
+  void assignee;
+  return getConfig().humanActor;
 }
 
-/** Update global settings (actor / allowlist / poll). Project registry has its own mutators. */
+/** Update global settings (actor / allowlist / poll). */
 export function saveConfig(
   patch: Partial<
     Pick<
@@ -316,25 +266,6 @@ export function saveConfig(
   if (patch.humanActor !== undefined) next.humanActorChosen = true;
   persist(next);
   return next;
-}
-
-// ---- project registry ----------------------------------------------------
-
-export function listProjects(): ProjectEntry[] {
-  return getConfig().projects;
-}
-
-export function getProject(id: string): ProjectEntry | undefined {
-  return getConfig().projects.find((p) => p.id === id);
-}
-
-export function touchProject(id: string): void {
-  const cfg = getConfig();
-  const p = cfg.projects.find((x) => x.id === id);
-  if (p) {
-    p.lastOpened = new Date().toISOString();
-    persist(cfg);
-  }
 }
 
 // ---- manual board ordering ------------------------------------------------

@@ -39,7 +39,12 @@ export function fail(err: unknown) {
     return NextResponse.json({ error: err.message, code: err.code }, { status });
   }
   if (err instanceof ConfigError) {
-    const status = err.code === "unknown_project" ? 404 : 400;
+    const status =
+      err.code === "unknown_project"
+        ? 404
+        : err.code === "bd_unavailable"
+          ? 503
+          : 400;
     return NextResponse.json({ error: err.message, code: err.code }, { status });
   }
   if (err instanceof DoltUnavailableError) {

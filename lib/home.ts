@@ -1,12 +1,13 @@
 import "server-only";
-import fs from "node:fs";
-import path from "node:path";
-import { getConfig, listProjects, type ProjectEntry } from "./config";
+import { getConfig } from "./config";
+import { getProject } from "./workspace";
+import { listProjects } from "./dolt";
+import type { Project } from "./projects";
 import { getStore } from "./store";
 import { buildActivity, readInteractions, type ActivityItem } from "./interactions";
 
 /**
- * One snapshot for the home dashboard: every registered project, the deferred
+ * One snapshot for the home dashboard: every discovered project, the deferred
  * beads that are due, and one activity feed merged across projects.
  *
  * One `bd export` per project feeds both the bead list and the due rows, because
@@ -34,8 +35,11 @@ export interface HomeActivityItem extends ActivityItem {
   projectName: string;
 }
 
-export interface HomeProject extends ProjectEntry {
-  hasBeads: boolean;
+export interface HomeProject {
+  id: string;
+  name: string;
+  projectId: string;
+  healthy: boolean;
   dueCount: number;
 }
 
@@ -59,23 +63,15 @@ interface ProjectRead {
   error?: HomeError;
 }
 
-function hasBeads(projectPath: string): boolean {
-  try {
-    return fs.existsSync(path.join(projectPath, ".beads"));
-  } catch {
-    return false;
-  }
-}
-
 async function readProject(
-  project: ProjectEntry,
+  project: Project,
   humanAllowlist: string[],
 ): Promise<ProjectRead> {
   try {
-    // Home is a read, not an open: keep lastOpened for real project visits.
-    const store = await getStore(project.id, { touch: false });
+    const store = await getStore(project.id);
     const beads = await store.list();
-    const events = readInteractions(project.path);
+    const workspace = getProject(project.id);
+    const events = workspace ? readInteractions(workspace.path) : [];
 
     const due: DueItem[] = [];
     for (const bead of beads) {
@@ -145,7 +141,7 @@ function byAtDesc(a: { at: string }, b: { at: string }): number {
 
 async function buildHome(): Promise<HomeData> {
   const cfg = getConfig();
-  const projects = listProjects();
+  const projects = await listProjects();
   const reads = await mapLimit(projects, CONCURRENCY, (project) =>
     readProject(project, cfg.humanAllowlist),
   );
@@ -168,8 +164,10 @@ async function buildHome(): Promise<HomeData> {
   return {
     generatedAt: new Date().toISOString(),
     projects: projects.map((project) => ({
-      ...project,
-      hasBeads: hasBeads(project.path),
+      id: project.id,
+      name: project.name,
+      projectId: project.projectId,
+      healthy: project.healthy,
       dueCount: dueCounts.get(project.id) ?? 0,
     })),
     due,
