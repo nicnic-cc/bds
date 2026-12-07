@@ -13,7 +13,7 @@ import {
 } from "./schema";
 import type { BeadsStore, DoctorInfo } from "./store";
 import { getConfig } from "./config";
-import { parseEnv } from "./env";
+import { parseEnv, type RuntimeEnv } from "./env";
 import { notifyLocalWrite } from "./change-feed";
 
 const pExecFile = promisify(execFile);
@@ -22,14 +22,18 @@ function bdBin(): string {
   return process.env.BDS_BD_BIN?.trim() || "bd";
 }
 
+/** One bd call's hard timeout in milliseconds. */
+function bdTimeoutMs(env: RuntimeEnv): number {
+  return Math.max(1, Math.round(env.bdTimeoutSeconds * 1000));
+}
+
 /**
  * The connection environment every bd call needs. bd reads the server address
  * from the workspace descriptor, but the password, TLS switch and commit policy
  * come from the environment. `BD_DOLT_AUTO_COMMIT=on` makes each write commit,
  * which the change feed and Dolt history both depend on.
  */
-function bdEnv(actor?: string): NodeJS.ProcessEnv {
-  const env = parseEnv();
+function bdEnv(env: RuntimeEnv, actor?: string): NodeJS.ProcessEnv {
   const next: NodeJS.ProcessEnv = {
     ...process.env,
     BEADS_DOLT_PASSWORD: env.dolt.password,
@@ -83,16 +87,31 @@ async function runBdRaw(
   args: string[],
   opts: { repoPath: string; actor?: string },
 ): Promise<string> {
-  const env = bdEnv(opts.actor);
+  const env = parseEnv();
   try {
     const { stdout } = await pExecFile(bdBin(), args, {
       cwd: opts.repoPath,
       maxBuffer: 32 * 1024 * 1024,
-      env,
+      env: bdEnv(env, opts.actor),
+      timeout: bdTimeoutMs(env),
+      // SIGKILL, not the default SIGTERM: a hung bd must not outlive the request.
+      killSignal: "SIGKILL",
     });
     return stdout;
   } catch (err: unknown) {
-    const e = err as { stderr?: string; message?: string };
+    const e = err as {
+      stderr?: string;
+      message?: string;
+      killed?: boolean;
+    };
+    // execFile sets killed when its own timeout fired. Check it before the
+    // stderr parse, since a killed process leaves no JSON error to read.
+    if (e.killed) {
+      throw new BdError(
+        `bd ${args[0] ?? "command"} did not finish within ${env.bdTimeoutSeconds}s`,
+        "bd_timeout",
+      );
+    }
     // bd emits a JSON error object to stderr with a `code` when --json is active.
     const stderr = (e.stderr || "").trim();
     try {
@@ -163,8 +182,12 @@ let availability: boolean | undefined;
 
 export async function isBdAvailable(): Promise<boolean> {
   if (availability !== undefined) return availability;
+  const env = parseEnv();
   try {
-    await pExecFile(bdBin(), ["--version"], { timeout: 5000 });
+    await pExecFile(bdBin(), ["--version"], {
+      timeout: bdTimeoutMs(env),
+      killSignal: "SIGKILL",
+    });
     availability = true;
   } catch {
     availability = false;
@@ -369,7 +392,9 @@ export function createBdStore(repoPath: string): BeadsStore {
       try {
         const { stdout } = await pExecFile(bdBin(), ["--version"], {
           cwd: repoPath,
-          env: bdEnv(),
+          env: bdEnv(env),
+          timeout: bdTimeoutMs(env),
+          killSignal: "SIGKILL",
         });
         version = stdout.trim();
       } catch (e) {

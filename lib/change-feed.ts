@@ -1,6 +1,6 @@
 import "server-only";
 import { EventEmitter } from "node:events";
-import { getDoltPool } from "./dolt";
+import { queryRows } from "./dolt";
 import { parsePollSeconds } from "./env";
 import { isValidProjectDatabase } from "./projects";
 
@@ -50,7 +50,7 @@ function quoteIdentifier(name: string): string {
  */
 async function readFingerprint(database: string): Promise<string> {
   const db = quoteIdentifier(database);
-  const [rows] = await getDoltPool().query(
+  const rows = await queryRows(
     `SELECT
        (SELECT COUNT(*) FROM ${db}.issues) AS issues,
        (SELECT COALESCE(MAX(updated_at), '') FROM ${db}.issues) AS updated,
@@ -58,7 +58,7 @@ async function readFingerprint(database: string): Promise<string> {
        (SELECT COUNT(*) FROM ${db}.dependencies) AS deps,
        (SELECT COUNT(*) FROM ${db}.labels) AS labels`,
   );
-  const row = (rows as Record<string, unknown>[])[0] ?? {};
+  const row = rows[0] ?? {};
   const updated = row.updated instanceof Date ? row.updated.toISOString() : row.updated;
   return [row.issues, updated, row.comments, row.deps, row.labels]
     .map((value) => String(value ?? ""))

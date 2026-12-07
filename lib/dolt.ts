@@ -48,15 +48,33 @@ function clearProjectsCache(): void {
   cache = null;
 }
 
+function queryTimeoutMs(env: RuntimeEnv): number {
+  return Math.max(1, Math.round(env.bdTimeoutSeconds * 1000));
+}
+
+/**
+ * Run one query with a hard client-side timeout. mysql2's per-query `timeout`
+ * caps only how long this process waits for the result. A stalled query can
+ * still finish on the Dolt server. That is acceptable for a guard that stops a
+ * hung Dolt connection from holding a request open forever.
+ */
+export async function queryRows(
+  sql: string,
+  params: unknown[] = [],
+  env: RuntimeEnv = parseEnv(),
+): Promise<Record<string, unknown>[]> {
+  const [rows] = await getDoltPool(env).query(
+    { sql, timeout: queryTimeoutMs(env) },
+    params,
+  );
+  return rows as Record<string, unknown>[];
+}
+
 export async function listProjects(): Promise<Project[]> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.projects;
 
   const env = parseEnv();
-  const currentPool = getDoltPool(env);
-  const source = doltSource(async (sql, params) => {
-    const [rows] = await currentPool.query(sql, params);
-    return rows as Record<string, unknown>[];
-  });
+  const source = doltSource((sql, params) => queryRows(sql, params, env));
 
   const projects = await discoverProjects(source, env.dolt);
   cache = { at: Date.now(), projects };

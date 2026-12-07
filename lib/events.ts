@@ -1,7 +1,7 @@
 import "server-only";
 import type { ActivityKind, Bead } from "./schema";
 import { originOf, type Origin } from "./attribution";
-import { getDoltPool } from "./dolt";
+import { queryRows } from "./dolt";
 
 /**
  * Reader for the database's `events` table plus the helpers that turn it, with
@@ -90,8 +90,7 @@ function toBeadEvent(row: EventRow): BeadEvent {
 /** The newest events for one database. Any failure yields [] for the fallback. */
 export async function readEvents(database: string): Promise<BeadEvent[]> {
   try {
-    const pool = getDoltPool();
-    const [rows] = await pool.query(
+    const rows = await queryRows(
       `SELECT id, issue_id, event_type, actor, old_value, new_value, comment, created_at
        FROM ${quoteIdentifier(database)}.events
        ORDER BY created_at DESC

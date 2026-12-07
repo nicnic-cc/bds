@@ -40,6 +40,8 @@ export interface RuntimeEnv {
   auth: AuthSettings;
   /** Change-feed poll interval, already clamped. */
   pollSeconds: number;
+  /** Hard timeout for one bd call or Dolt query, in seconds. */
+  bdTimeoutSeconds: number;
 }
 
 export class EnvError extends Error {
@@ -57,6 +59,7 @@ const DEFAULT_PORT = 3307;
 const DEFAULT_POLL_SECONDS = 3;
 const MIN_POLL_SECONDS = 1;
 const MAX_POLL_SECONDS = 30;
+const DEFAULT_BD_TIMEOUT_SECONDS = 30;
 
 function required(
   source: Record<string, string | undefined>,
@@ -98,6 +101,21 @@ export function parsePollSeconds(
   const parsed = Number(raw);
   if (!Number.isFinite(parsed)) return DEFAULT_POLL_SECONDS;
   return Math.min(MAX_POLL_SECONDS, Math.max(MIN_POLL_SECONDS, parsed));
+}
+
+/**
+ * The guard against a hung command. Absent, non-numeric or non-positive input
+ * keeps the default, so a bad value never removes the bound.
+ */
+export function parseBdTimeoutSeconds(
+  source: Record<string, string | undefined> = process.env,
+): number {
+  const raw = source.BDS_BD_TIMEOUT_SECONDS?.trim();
+  if (!raw) return DEFAULT_BD_TIMEOUT_SECONDS;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0
+    ? parsed
+    : DEFAULT_BD_TIMEOUT_SECONDS;
 }
 
 const AUTH_MODES: ReadonlySet<string> = new Set(["password", "proxy", "none"]);
@@ -154,5 +172,6 @@ export function parseEnv(
     actor: source.BDS_ACTOR?.trim() || "me",
     auth,
     pollSeconds: parsePollSeconds(source),
+    bdTimeoutSeconds: parseBdTimeoutSeconds(source),
   };
 }

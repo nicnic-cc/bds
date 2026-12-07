@@ -33,9 +33,16 @@ export function fail(err: unknown) {
       );
     }
     // parse_error means bd's output drifted from our schema — a server-side
-    // integration failure, not a bad client request.
+    // integration failure, not a bad client request. A timeout is the same: the
+    // request was fine and the server's dependency was too slow.
     const status =
-      err.code === "not_found" ? 404 : err.code === "parse_error" ? 500 : 400;
+      err.code === "bd_timeout"
+        ? 503
+        : err.code === "not_found"
+          ? 404
+          : err.code === "parse_error"
+            ? 500
+            : 400;
     return NextResponse.json({ error: err.message, code: err.code }, { status });
   }
   if (err instanceof ConfigError) {
