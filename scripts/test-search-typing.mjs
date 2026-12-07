@@ -1,4 +1,4 @@
-// Search box typing regression; reads the built-in demo project only.
+// Search box typing regression; reads the fixture's alpha project only.
 // The input is URL-backed. Fast typing must keep every keystroke, even when
 // useSearchParams reflects each history update a render late, and Back/Forward
 // and Clear all must still replace what the box shows.
@@ -15,7 +15,7 @@ try {
  const input = page.locator('input[data-search]');
  const query = () => new URL(page.url()).searchParams.get('q');
  for (const view of ['board', 'list']) {
-  await page.goto(`${base}/p/demo?view=${view}`);
+  await page.goto(`${base}/p/alpha?view=${view}`);
   await page.locator('main [data-keyboard-bead-id]').first().waitFor();
   for (let round = 0; round < 3; round++) {
    await input.fill(''); await input.click();

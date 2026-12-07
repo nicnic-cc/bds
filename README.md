@@ -459,6 +459,15 @@ node scripts/test-auth.mjs redirect
 node scripts/test-logging.mjs
 ```
 
+The Playwright scripts share one app server started against the same fixture:
+
+```bash
+node scripts/lib/server-fixture.mjs
+```
+
+It prints `export` lines and keeps running. Paste them into another shell, then
+run each `node scripts/<name>.mjs` one at a time.
+
 ## Security
 
 Report vulnerabilities privately, not in a public issue. See

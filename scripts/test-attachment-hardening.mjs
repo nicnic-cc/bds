@@ -1,8 +1,7 @@
-// Isolated server only. Registers a throwaway folder (with an empty .beads) in
-// the server's config and serves a hostile SVG from it; no beads are touched.
+// Isolated server only. Writes a hostile SVG and HTML into the fixture app's
+// attachments dir under BDS_DATA_DIR and serves them; no beads are touched.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { api } from '../lib/api-client.ts';
@@ -14,20 +13,19 @@ assert.equal(api.attachments.urlFor('p', 'attachment://bd-1/./../x.png'), '/api/
 assert.equal(api.attachments.urlFor('p', 'attachment://bd-1/%2e%2e/x.png'), '/api/p/p/attachments/bd-1/%252e%252e/x.png');
 
 const base = process.env.SCOTTY_TEST_URL;
-assert.ok(base, 'Set SCOTTY_TEST_URL to an isolated app server');
+const dataDir = process.env.BDS_TEST_DATA_DIR;
+assert.ok(base, 'Set SCOTTY_TEST_URL to the fixture app (node scripts/lib/server-fixture.mjs)');
+assert.ok(dataDir, 'Set BDS_TEST_DATA_DIR from scripts/lib/server-fixture.mjs');
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scotty-attach-'));
+const id = 'alpha';
+const projectFiles = path.join(dataDir, 'attachments', id);
+const files = path.join(projectFiles, 'bd-1');
 try {
-  const files = path.join(dir, '.beads', 'attachments', 'bd-1');
   fs.mkdirSync(files, { recursive: true });
   fs.writeFileSync(path.join(files, 'evil.svg'),
     '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>document.title="pwned";window.__pwned=1</script><rect width="10" height="10" fill="red"/></svg>');
   fs.writeFileSync(path.join(files, 'notes.txt'), '<html><script>window.__pwned=1</script></html>');
 
-  const added = await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: dir }) });
-  const addedBody = await added.text();
-  assert.equal(added.status, 201, addedBody);
-  const { id } = JSON.parse(addedBody);
   const svgUrl = `${base}${api.attachments.urlFor(id, 'attachment://bd-1/evil.svg')}`;
 
   for (const file of ['evil.svg', 'notes.txt']) {
@@ -48,7 +46,7 @@ try {
     assert.notEqual(await page.title(), 'pwned', 'SVG script ran on the app origin');
     assert.equal(await page.evaluate(() => window.__pwned), undefined);
     // Embedded as an image (the normal description path), it still renders.
-    await page.goto(`${base}/p/demo`);
+    await page.goto(`${base}/p/${id}`);
     const width = await page.evaluate(async (src) => {
       const img = new Image();
       img.src = src;
@@ -59,8 +57,7 @@ try {
   } finally {
     await browser.close();
   }
-  await fetch(`${base}/api/projects/${id}`, { method: 'DELETE' });
 } finally {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(path.join(projectFiles, 'bd-1'), { recursive: true, force: true });
 }
 console.log('PASS attachment hardening: scripted SVGs sandboxed, nosniff set, dot segments dropped, inline images intact');

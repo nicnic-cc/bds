@@ -9,10 +9,10 @@ try {
   page.setDefaultTimeout(10000);
   const nav = name => page.getByRole('button', { name, exact: true }).click();
   const heading = name => page.getByRole('heading', { name, exact: true }).waitFor();
-  const project = async name => { await page.goto(`${base}/p/demo`); await heading(name); };
+  const project = async name => { await page.goto(`${base}/p/alpha`); await heading(name); };
   const toggle = page.getByRole('switch', { name: 'Use Focus as the default view' });
   await project('Board');
-  await page.evaluate(() => localStorage.setItem('bmus.view.demo', 'focus'));
+  await page.evaluate(() => localStorage.setItem('bmus.view.alpha', 'focus'));
   await project('Board'); // Old remembered-view storage is still ignored.
   await nav('Settings');
   assert.equal(await toggle.getAttribute('aria-checked'), 'false');
@@ -38,7 +38,7 @@ try {
   await toggle.click();
   const other = await browser.newContext();
   const otherPage = await other.newPage();
-  await otherPage.goto(`${base}/p/demo`);
+  await otherPage.goto(`${base}/p/alpha`);
   await otherPage.getByRole('button', { name: 'Settings', exact: true }).click();
   assert.equal(await otherPage.getByRole('switch', { name: 'Use Focus as the default view' }).getAttribute('aria-checked'), 'false');
   console.log('PASS: Board default, explicit Focus opt-in, explicit view URLs and reloads, ignored legacy view preference, browser isolation');
