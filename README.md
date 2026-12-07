@@ -480,3 +480,9 @@ Report vulnerabilities privately, not in a public issue. See
 `bds` is a fork of
 [Bead Me Up Scotty](https://github.com/brendan-appstart/bead-me-up-scotty)
 by Brendan.
+
+> [!NOTE]
+> **Built with AI help.** Coding agents wrote most of what bds adds to Bead Me
+> Up Scotty. I reviewed each change, tried it in the app, and kept or threw it
+> out. It's a personal tool shaped around my workflow, not a polished product.
+> The board itself has no AI in it, so no summaries or recommendations.

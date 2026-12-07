@@ -76,5 +76,5 @@ safely:
 - Do not publish the Dolt port. Keep it on the compose network, or on loopback
   for the out-of-band project step.
 - Back up the Dolt volume and `BDS_DATA_DIR`, and restrict who can read them.
-- Keep `bd` and Dolt pinned and updated by hand. This fork tracks upstream
-  security fixes itself.
+- Keep `bd` and Dolt pinned and updated by hand. This fork applies its own
+  security fixes.
