@@ -15,20 +15,30 @@ services:
       dolt:
         condition: service_healthy
     environment:
-      BDS_DOLT_HOST: dolt
-      BDS_DOLT_PORT: "3307"
-      BDS_DOLT_USER: bds
+      BDS_DOLT_HOST: ${BDS_DOLT_HOST:-dolt}
+      BDS_DOLT_PORT: "${BDS_DOLT_PORT:-3307}"
+      BDS_DOLT_USER: ${BDS_DOLT_USER:-bds}
+      BDS_DOLT_TLS: ${BDS_DOLT_TLS:-}
       BEADS_DOLT_PASSWORD: ${DOLT_PASSWORD}
       BDS_DATA_DIR: /data
       BDS_ACTOR: ${BDS_ACTOR:-me}
-      BDS_AUTH_MODE: password
+      BDS_AUTH_MODE: ${BDS_AUTH_MODE:-password}
       BDS_AUTH_PASSWORD: ${BDS_PASSWORD}
       BDS_SESSION_SECRET: ${BDS_SESSION_SECRET}
+      BDS_PROXY_SECRET: ${BDS_PROXY_SECRET:-}
       # The public hostname browsers use. Keep localhost/IP access working too.
       BDS_ALLOWED_HOSTS: ${BDS_HOST}
       # Set when the proxy's X-Forwarded-Proto header is not enough to make the
       # session cookie Secure, for example BDS_PUBLIC_URL=https://bds.example.com
-      # BDS_PUBLIC_URL: ${BDS_PUBLIC_URL:-}
+      BDS_PUBLIC_URL: ${BDS_PUBLIC_URL:-}
+      BDS_ALLOW_INSECURE: ${BDS_ALLOW_INSECURE:-}
+      BDS_DATABASES: ${BDS_DATABASES:-}
+      BDS_EXCLUDE_DATABASES: ${BDS_EXCLUDE_DATABASES:-}
+      BDS_POLL_SECONDS: ${BDS_POLL_SECONDS:-}
+      BDS_BD_BIN: ${BDS_BD_BIN:-bd}
+      BDS_BD_TIMEOUT_SECONDS: ${BDS_BD_TIMEOUT_SECONDS:-}
+      BDS_READ_ONLY: ${BDS_READ_ONLY:-}
+      BDS_LANE_PREFIX: ${BDS_LANE_PREFIX:-}
     volumes:
       - bds-data:/data
     ports:
