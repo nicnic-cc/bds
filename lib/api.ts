@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { BdError } from "./bd";
 import { ConfigError } from "./config";
+import { EnvError } from "./env";
+import { DoltUnavailableError } from "./projects";
 
 export function ok(data: unknown, init?: number) {
   return NextResponse.json(data, { status: init ?? 200 });
@@ -39,6 +41,20 @@ export function fail(err: unknown) {
   if (err instanceof ConfigError) {
     const status = err.code === "unknown_project" ? 404 : 400;
     return NextResponse.json({ error: err.message, code: err.code }, { status });
+  }
+  if (err instanceof DoltUnavailableError) {
+    // The configured server could not be reached. Never answer with an empty
+    // project list: the UI must show the outage instead of "no projects".
+    return NextResponse.json(
+      { error: "The Dolt server is unreachable.", code: err.code },
+      { status: 503 },
+    );
+  }
+  if (err instanceof EnvError) {
+    return NextResponse.json(
+      { error: err.message, code: err.code },
+      { status: 500 },
+    );
   }
   const message = err instanceof Error ? err.message : "Internal error";
   return NextResponse.json({ error: message }, { status: 500 });

@@ -328,37 +328,6 @@ export function getProject(id: string): ProjectEntry | undefined {
   return getConfig().projects.find((p) => p.id === id);
 }
 
-/** Add (or re-touch) a project by folder path. Validates a `.beads` dir exists. */
-export function addProject(inputPath: string): ProjectEntry {
-  const cfg = getConfig();
-  const abs = path.resolve(inputPath);
-  if (!hasBeads(abs)) {
-    throw new ConfigError(`No .beads directory found in ${abs}`, "no_beads");
-  }
-  const existing = cfg.projects.find((p) => sameDir(p.path, abs));
-  if (existing) {
-    existing.lastOpened = new Date().toISOString();
-    persist(cfg);
-    return existing;
-  }
-  const entry = makeEntry(abs, new Set(cfg.projects.map((p) => p.id)));
-  cfg.projects.push(entry);
-  persist(cfg);
-  return entry;
-}
-
-export function removeProject(id: string): void {
-  const cfg = getConfig();
-  cfg.projects = cfg.projects.filter((p) => p.id !== id);
-  // Drop any saved board ordering for the removed project so it can't orphan.
-  if (cfg.orders[id]) {
-    const rest = { ...cfg.orders };
-    delete rest[id];
-    cfg.orders = rest;
-  }
-  persist(cfg);
-}
-
 export function touchProject(id: string): void {
   const cfg = getConfig();
   const p = cfg.projects.find((x) => x.id === id);
@@ -366,15 +335,6 @@ export function touchProject(id: string): void {
     p.lastOpened = new Date().toISOString();
     persist(cfg);
   }
-}
-
-export function renameProject(id: string, name: string): ProjectEntry | undefined {
-  const cfg = getConfig();
-  const p = cfg.projects.find((x) => x.id === id);
-  if (!p) return undefined;
-  p.name = name;
-  persist(cfg);
-  return p;
 }
 
 // ---- manual board ordering ------------------------------------------------

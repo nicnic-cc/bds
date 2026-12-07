@@ -95,7 +95,8 @@ function NoProjects() {
     <div className="rounded-[14px] border border-dashed border-[var(--border-strong)] px-5 py-10 text-center">
       <p className="text-[13px] font-[600] text-[var(--text-2)]">No projects yet</p>
       <p className="mt-1 text-[12px] text-[var(--text-3)]">
-        Open Projects and choose Add project to get started.
+        Projects are databases on the Dolt server. Create one out of band with{" "}
+        <span className="font-mono">bd init --server</span>, then refresh the project list.
       </p>
     </div>
   );

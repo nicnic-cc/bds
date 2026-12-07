@@ -70,13 +70,12 @@ export interface InsightsData {
 export interface ProjectInfo {
   id: string;
   name: string;
-  path: string;
-  addedAt?: string;
-  lastOpened?: string;
-  hasBeads: boolean;
+  projectId: string;
+  healthy: boolean;
 }
 export interface ProjectsResponse {
   projects: ProjectInfo[];
+  error?: string | null;
 }
 
 export interface HomeProject extends ProjectInfo {
@@ -277,15 +276,12 @@ export const api = {
 
   projects: {
     list: () => request<ProjectsResponse>("/api/projects"),
+    refresh: () =>
+      request<ProjectsResponse>("/api/projects/refresh", { method: "POST" }),
+    // The folder browser still ships in the bundle and needs this to type-check.
+    // The route is gone, so it only ever returns a 405 if something reaches it.
     add: (path: string) =>
       request<ProjectInfo>("/api/projects", { method: "POST", body: JSON.stringify({ path }) }),
-    remove: (id: string) =>
-      request<{ removed: string }>(`/api/projects/${enc(id)}`, { method: "DELETE" }),
-    rename: (id: string, name: string) =>
-      request<ProjectInfo>(`/api/projects/${enc(id)}`, {
-        method: "PATCH",
-        body: JSON.stringify({ name }),
-      }),
   },
 
   fs: {
