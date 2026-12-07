@@ -28,6 +28,10 @@ docker compose build
 
 The `scripts/test-*.mjs` scripts spawn their own app against a Dolt fixture. Point them at it with `BDS_TEST_DOLT_HOST`, `BDS_TEST_DOLT_PORT`, `BDS_TEST_DOLT_USER` and `BDS_TEST_DOLT_PASSWORD`.
 
+For screenshots, `scripts/seed-demo.mjs` fills a throwaway Dolt server with
+eight weeks of invented history. It reads `BDS_TEST_DOLT_*`, and `--force`
+replaces the demo database.
+
 The Playwright scripts share one app server:
 
 ```bash
