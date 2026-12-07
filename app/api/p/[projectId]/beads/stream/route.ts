@@ -1,4 +1,4 @@
-import { subscribeBeadsChange } from "@/lib/beads-watch";
+import { subscribeChange } from "@/lib/change-feed";
 import { registerSseStream } from "@/lib/sse-registry";
 
 export const dynamic = "force-dynamic";
@@ -12,10 +12,11 @@ const HEARTBEAT_MS = 25_000;
 /**
  * Server-Sent Events stream of beads changes for a project.
  *
- * The server watches the project's `.beads/` directory (see lib/beads-watch)
- * and emits a `change` event whenever it mutates. The client reacts by
- * refetching `/api/p/<projectId>/beads`, so this stream is signal-only — it
- * carries no bead data of its own.
+ * The server polls the project's database fingerprint (see lib/change-feed) and
+ * emits a `change` event whenever it moves, including writes made by bd
+ * processes outside this app. The client reacts by refetching
+ * `/api/p/<projectId>/beads`, so this stream is signal-only — it carries no bead
+ * data of its own.
  */
 export async function GET(req: Request, { params }: Ctx) {
   const { projectId } = await params;
@@ -34,7 +35,7 @@ export async function GET(req: Request, { params }: Ctx) {
       };
 
       send(": connected\n\n");
-      const unsub = subscribeBeadsChange(projectId, () =>
+      const unsub = subscribeChange(projectId, () =>
         send("event: change\ndata: 1\n\n"),
       );
       const heartbeat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);

@@ -175,7 +175,7 @@ function defaults(): AppConfig {
   return {
     humanActor,
     humanAllowlist: [humanActor],
-    // Fallback refresh interval. The SSE change stream (see lib/beads-watch)
+    // Fallback refresh interval. The SSE change stream (see lib/change-feed)
     // drives fast updates; this interval only backstops a dropped stream.
     pollIntervalMs: 30000,
     orders: {},
