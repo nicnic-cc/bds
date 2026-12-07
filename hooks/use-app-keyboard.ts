@@ -38,12 +38,18 @@ function isNativeControlActivation(target: EventTarget | null, key: string): boo
   return !!target.closest("button, a, input, textarea, select") && !target.matches(ITEM_SELECTOR);
 }
 
+// Base UI leaves a closed popup mounted with data-closed at zero size. A stale
+// node must not count as open, or every shortcut stays blocked after a blur.
 function hasOpenOverlay(ignoreBeadDrawer = false): boolean {
   return Array.from(
     document.querySelectorAll(
       '[data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"]',
     ),
-  ).some((overlay) => !(ignoreBeadDrawer && overlay.hasAttribute("data-bead-drawer")));
+  ).some(
+    (overlay) =>
+      !overlay.hasAttribute("data-closed") &&
+      !(ignoreBeadDrawer && overlay.hasAttribute("data-bead-drawer")),
+  );
 }
 
 function visibleItems(): HTMLElement[] {
