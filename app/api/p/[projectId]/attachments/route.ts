@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { getProject, ConfigError } from "@/lib/config";
+import { ensureDataDir, projectAttachmentsDir } from "@/lib/data-dir";
 import { ok, fail } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -11,13 +12,17 @@ type Ctx = { params: Promise<{ projectId: string }> };
 
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB per image
 
-/** Resolve a project's <repo>/.beads/attachments dir, or throw a typed error. */
+/**
+ * A project's attachments dir under BDS_DATA_DIR, or a typed error. The root is
+ * outside the generated workspace so boot never deletes uploaded images.
+ */
 function attachmentsDir(projectId: string): string {
   const project = getProject(projectId);
   if (!project) {
     throw new ConfigError(`Unknown project: ${projectId}`, "unknown_project");
   }
-  return path.join(project.path, ".beads", "attachments");
+  ensureDataDir();
+  return projectAttachmentsDir(projectId);
 }
 
 /** Sanitize a single path segment so it can never escape the attachments dir. */
@@ -53,7 +58,7 @@ export async function POST(req: Request, { params }: Ctx) {
     const stored = `${crypto.randomUUID().slice(0, 8)}-${original}`;
 
     const targetDir = path.join(dir, beadId);
-    fs.mkdirSync(targetDir, { recursive: true });
+    fs.mkdirSync(targetDir, { recursive: true, mode: 0o700 });
     const fullPath = path.join(targetDir, stored);
     const buf = Buffer.from(await file.arrayBuffer());
     fs.writeFileSync(fullPath, buf);
@@ -84,7 +89,7 @@ export async function PUT(req: Request, { params }: Ctx) {
       // Nothing was uploaded under the draft token — a clean no-op.
       return ok({ moved: false });
     }
-    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.mkdirSync(path.dirname(to), { recursive: true, mode: 0o700 });
     if (fs.existsSync(to)) {
       // Merge: move each file individually if the target dir already exists.
       for (const f of fs.readdirSync(from)) {

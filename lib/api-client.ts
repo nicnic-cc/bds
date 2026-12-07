@@ -240,7 +240,7 @@ export const api = {
       }),
   },
 
-  // Image attachments stored under <repo>/.beads/attachments/<beadId>/.
+  // Image attachments stored under BDS_DATA_DIR/attachments/<projectId>/<beadId>/.
   attachments: {
     upload: async (projectId: string, beadId: string, file: File) => {
       const fd = new FormData();

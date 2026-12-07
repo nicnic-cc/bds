@@ -21,18 +21,18 @@ execFileSync('git', ['config', 'user.name', 'Scotty Test Actor'], { cwd: gitRepo
 let n = 0;
 /** Run getConfig() (and optionally saveConfig) in a fresh process. */
 function load({ cwd = gitRepo, env = {}, onDisk, save } = {}) {
-  const xdg = path.join(scratch, `xdg-${n++}`);
-  fs.mkdirSync(path.join(xdg, 'bead-me-up-scotty'), { recursive: true });
-  if (onDisk) fs.writeFileSync(path.join(xdg, 'bead-me-up-scotty', 'config.json'), JSON.stringify(onDisk));
+  const dataDir = path.join(scratch, `data-${n++}`);
+  fs.mkdirSync(dataDir, { recursive: true });
+  if (onDisk) fs.writeFileSync(path.join(dataDir, 'config.json'), JSON.stringify(onDisk));
   const script = `
     const { getConfig, saveConfig } = await import(${JSON.stringify(configModule)});
     ${save ? `saveConfig(${JSON.stringify(save)});` : ''}
     const c = getConfig();
     console.log(JSON.stringify({ humanActor: c.humanActor, humanAllowlist: c.humanAllowlist, humanActorChosen: c.humanActorChosen }));`;
-  const childEnv = { ...process.env, ...isolatedGit, XDG_CONFIG_HOME: xdg, ...env };
-  if (!('BEADS_ACTOR' in env)) delete childEnv.BEADS_ACTOR;
+  const childEnv = { ...process.env, ...isolatedGit, BDS_DATA_DIR: dataDir, ...env };
+  for (const key of ['BEADS_ACTOR', 'BDS_ACTOR']) if (!(key in env)) delete childEnv[key];
   const out = execFileSync(process.execPath, ['--conditions=react-server', '--no-warnings', '--input-type=module', '-e', script], { cwd, env: childEnv, encoding: 'utf8' });
-  return { ...JSON.parse(out.trim().split('\n').pop()), xdg };
+  return { ...JSON.parse(out.trim().split('\n').pop()), dataDir };
 }
 
 try {
@@ -41,6 +41,12 @@ try {
   assert.equal(c.humanActor, 'Scotty Test Actor', 'git user.name comes before the OS user');
   assert.deepEqual(c.humanAllowlist, ['Scotty Test Actor']);
   assert.equal(load({ env: { BEADS_ACTOR: 'env-actor' } }).humanActor, 'env-actor', 'BEADS_ACTOR wins');
+  for (const [env, expected] of [
+    [{ BDS_ACTOR: 'bds-actor' }, 'bds-actor'],
+    [{ BDS_ACTOR: 'bds-actor', BEADS_ACTOR: 'env-actor' }, 'bds-actor'],
+  ]) {
+    assert.equal(load({ env }).humanActor, expected, 'BDS_ACTOR comes before BEADS_ACTOR');
+  }
   assert.equal(load({ cwd: noGit }).humanActor, osUser, 'without a git name, the OS user');
 
   // Upgrade: the old computed default on disk is replaced, keeping the allowlist.
@@ -57,11 +63,11 @@ try {
   assert.equal(load({ onDisk: { humanActor: 'Someone Else', humanAllowlist: ['Someone Else'], projects: [] } }).humanActor, 'Someone Else', 'a non-default name is kept');
   c = load({ save: { humanActor: osUser } });
   assert.equal(c.humanActorChosen, true);
-  const saved = JSON.parse(fs.readFileSync(path.join(c.xdg, 'bead-me-up-scotty', 'config.json'), 'utf8'));
+  const saved = JSON.parse(fs.readFileSync(path.join(c.dataDir, 'config.json'), 'utf8'));
   assert.equal(saved.humanActor, osUser);
   assert.equal(saved.humanActorChosen, true, 'saving from Settings records the choice');
   assert.equal(load({ onDisk: saved }).humanActor, osUser, 'the saved choice survives a restart');
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });
 }
-console.log("PASS actor default: BEADS_ACTOR > git user.name > OS user; stale defaults upgraded; Settings choices kept");
+console.log("PASS actor default: BDS_ACTOR > BEADS_ACTOR > git user.name > OS user; stale defaults upgraded; Settings choices kept");

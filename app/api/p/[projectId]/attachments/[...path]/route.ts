@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { getProject, ConfigError } from "@/lib/config";
+import { attachmentsRoot } from "@/lib/data-dir";
 import { fail } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -27,9 +28,9 @@ export async function GET(_req: Request, { params }: Ctx) {
       throw new ConfigError(`Unknown project: ${projectId}`, "unknown_project");
     }
 
-    const base = path.join(project.path, ".beads", "attachments");
+    const base = path.join(attachmentsRoot(), project.id);
     const full = path.resolve(base, ...(segments ?? []));
-    // SECURITY: the resolved path must stay inside .beads/attachments.
+    // SECURITY: the resolved path must stay inside the project's attachments dir.
     if (full !== base && !full.startsWith(base + path.sep)) {
       return new Response("Forbidden", { status: 403 });
     }

@@ -38,8 +38,8 @@ export function getProject(projectId: string): ProjectDescriptor | undefined {
 }
 
 /**
- * Local app config (NOT stored in beads). Lives as a small JSON file under the
- * OS config dir. Holds the human actor used to stamp writes, the human allowlist
+ * Local app config (NOT stored in beads). Lives as a small JSON file under
+ * BDS_DATA_DIR. Holds the human actor used to stamp writes, the human allowlist
  * for origin detection, the poll interval, and board orders.
  */
 export interface AppConfig {
@@ -102,12 +102,41 @@ export function lanePrefix(): string | null {
   return process.env.SCOTTY_LANE_PREFIX || null;
 }
 
+// Duplicated from lib/data-dir.ts on purpose: a runtime import would break
+// scripts/test-actor-default.mjs, which loads this module through Node's type
+// stripping (ESM needs an explicit .ts extension; TypeScript rejects it).
 function configDir(): string {
-  const base = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config");
-  return path.join(base, "bead-me-up-scotty");
+  return process.env.BDS_DATA_DIR?.trim() || "/data";
 }
 function configFile(): string {
   return path.join(configDir(), "config.json");
+}
+function ensureConfigDir(): string {
+  const dir = configDir();
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  try {
+    fs.chmodSync(dir, 0o700);
+  } catch {
+    /* the mount owner controls its mode; writes still work */
+  }
+  return dir;
+}
+
+/**
+ * Temp file then rename, so a crash cannot truncate the settings. Synchronous,
+ * so the event loop already serializes saves and no mutex is needed.
+ */
+function writeConfigFile(value: Record<string, unknown>): void {
+  ensureConfigDir();
+  const file = configFile();
+  const tmp = path.join(path.dirname(file), `.config.${process.pid}.tmp`);
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(value, null, 2), { mode: 0o600 });
+    fs.chmodSync(tmp, 0o600);
+    fs.renameSync(tmp, file);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
 }
 
 function osUserName(): string {
@@ -167,7 +196,6 @@ let cached: AppConfig | null = null;
 function persist(cfg: AppConfig): void {
   cached = cfg;
   try {
-    fs.mkdirSync(configDir(), { recursive: true });
     let base: Record<string, unknown> = {};
     try {
       base = JSON.parse(fs.readFileSync(configFile(), "utf8")) as Record<string, unknown>;
@@ -177,7 +205,7 @@ function persist(cfg: AppConfig): void {
     const next: Record<string, unknown> = { ...base, ...cfg };
     delete next.projects;
     delete next.repoPath;
-    fs.writeFileSync(configFile(), JSON.stringify(next, null, 2), "utf8");
+    writeConfigFile(next);
   } catch {
     /* best-effort; config still applies for the session */
   }
@@ -190,7 +218,7 @@ function stripRegistry(onDisk: Record<string, unknown>): void {
   delete cleaned.projects;
   delete cleaned.repoPath;
   try {
-    fs.writeFileSync(configFile(), JSON.stringify(cleaned, null, 2), "utf8");
+    writeConfigFile(cleaned);
   } catch {
     /* best-effort; nothing reads the registry either way */
   }
