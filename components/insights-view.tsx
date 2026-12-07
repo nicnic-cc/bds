@@ -33,7 +33,7 @@ function loadWip(): Record<string, number> {
   }
 }
 
-const shortDate = (d: string) => d.slice(5); // YYYY-MM-DD → MM-DD
+const shortDate = (d: React.ReactNode) => String(d ?? "").slice(5); // YYYY-MM-DD → MM-DD
 const hrs = (h: number) => (h >= 48 ? `${(h / 24).toFixed(1)}d` : `${h.toFixed(1)}h`);
 
 export function InsightsView() {
@@ -128,13 +128,11 @@ function Dashboard({ data, split }: { data: InsightsData; split: boolean }) {
               labelFormatter={shortDate}
             />
             {split ? (
-              // An array, not a fragment: recharts 2.x drops chart children that
-              // a fragment wraps, so the split bars never render.
-              [
-                <Legend key="legend" wrapperStyle={{ fontSize: 12 }} />,
-                <Bar key="human" dataKey="human" stackId="a" fill={HUMAN} name="Human" radius={[0, 0, 0, 0]} />,
-                <Bar key="agent" dataKey="agent" stackId="a" fill={AGENT} name="Agent" radius={[3, 3, 0, 0]} />,
-              ]
+              <>
+                <Legend itemSorter={null} wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="human" stackId="a" fill={HUMAN} name="Human" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="agent" stackId="a" fill={AGENT} name="Agent" radius={[3, 3, 0, 0]} />
+              </>
             ) : (
               <Bar dataKey="total" fill="var(--brand)" name="Closed" radius={[3, 3, 0, 0]} />
             )}
@@ -152,7 +150,7 @@ function Dashboard({ data, split }: { data: InsightsData; split: boolean }) {
               contentStyle={{ fontSize: 12, background: "var(--surface)", border: "1px solid var(--border)" }}
               labelFormatter={shortDate}
             />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
+            <Legend itemSorter={null} wrapperStyle={{ fontSize: 12 }} />
             <Line type="monotone" dataKey="created" stroke="#64748b" strokeWidth={2} dot={false} name="Created" />
             <Line type="monotone" dataKey="closed" stroke="#16a34a" strokeWidth={2} dot={false} name="Closed" />
           </LineChart>
