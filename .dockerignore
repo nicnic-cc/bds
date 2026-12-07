@@ -12,7 +12,6 @@ design/
 docs/
 .agents/
 .claude/
-.codex/
 .github/
 *.md
 LICENSE
