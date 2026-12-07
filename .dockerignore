@@ -17,7 +17,7 @@ docs/
 *.md
 LICENSE
 
-# Scripts and global launcher — not needed in container (we run server.js directly)
+# Scripts — not needed in container (we run server.js directly)
 scripts/
 bin/
 

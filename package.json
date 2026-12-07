@@ -4,16 +4,6 @@
   "private": true,
   "license": "MIT",
   "author": "Brendan <brendan@appstart.one>",
-  "bin": {
-    "bead-me-up-scotty": "bin/bead-me-up-scotty.mjs",
-    "scotty": "bin/bead-me-up-scotty.mjs"
-  },
-  "files": [
-    "bin",
-    ".next",
-    "public",
-    "next.config.ts"
-  ],
   "engines": {
     "node": ">=20"
   },

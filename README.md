@@ -5,15 +5,15 @@
 <h1>bds</h1>
 
 <p>
-  <b>A local, single-user visual UI for <a href="https://github.com/gastownhall/beads">Beads</a></b> — Steve Yegge's
+  <b>A self-hosted, single-operator web UI for <a href="https://github.com/gastownhall/beads">Beads</a></b> — Steve Yegge's
   graph-based issue tracker for AI coding agents.<br/>
-  <i>Brainstorm, create, and organize work in the same place your AI agent does.</i>
+  <i>One container, one external Dolt server, one password.</i>
 </p>
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0e7490?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js&logoColor=white" alt="Next.js 16">
-  <img src="https://img.shields.io/badge/Run_anywhere-scotty-22c55e?style=flat-square" alt="Global CLI: scotty">
+  <img src="https://img.shields.io/badge/Deploy-Docker_Compose-2496ed?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose">
 </p>
 
 <p>
@@ -28,7 +28,7 @@
 </table>
 
 <p align="center">
-  <img src=".github/screens/graph.png" alt="Interactive dependency graph" width="860"><br/>
+  <img src=".github/screens/graph.png" alt="Interactive dependency graph" width="860"/><br/>
   <sub><b>Dependency graph</b></sub>
 </p>
 
@@ -36,33 +36,257 @@
 
 ---
 
-`bds` is a local web UI for **[Beads](https://github.com/gastownhall/beads)**
-(`bd`), the distributed graph issue tracker. Beads ships a powerful CLI but no
-interactive visualizer that also lets you *create* work. `bds` fills that gap: a
-fast, graph-aware task board for humans, on top of a tracker built for AI agents.
+`bds` is a web board for **[Beads](https://github.com/gastownhall/beads)**
+(`bd`), the distributed graph issue tracker. Beads ships a CLI but no visual UI
+that also creates work. `bds` gives one operator a fast, graph-aware board on top
+of a tracker built for AI agents.
+
+A project is a database on one Dolt SQL server. `bds` runs as one container. It
+discovers the databases, reads and writes beads through the `bd` CLI, and keeps
+its own config and attachments under `BDS_DATA_DIR`.
 
 ## Quick start
 
+The compose file starts `bds` against one Dolt server. It is the supported
+deployment. Run one `bds` instance only: the config cache and change feed live in
+the process.
+
+### Prerequisites
+
+- Docker with the Compose plugin.
+- A host with `git` and the [`bd`](https://github.com/gastownhall/beads) CLI to
+  create projects. Project creation stays out of band.
+- A DNS name and a TLS-terminating reverse proxy for anything beyond a local
+  trial. See [Reverse proxy](#reverse-proxy).
+
+### 1. Configure
+
 ```bash
-git clone https://github.com/nicnic-cc/bds.git bds
-cd bds
-npm ci
-npm run build
-npm link
-scotty
+cp .env.example .env
 ```
 
-Run `scotty` from a folder that contains a `.beads` repo to open that project,
-or from anywhere to open the home dashboard. It starts the production server on a
-free port and opens your browser. Requires Node 20+ and the
-[`bd`](https://github.com/gastownhall/beads) binary on your `PATH`.
+Fill in `DOLT_PASSWORD`, `BDS_PASSWORD`, `BDS_SESSION_SECRET` and `BDS_HOST`.
+Generate the session secret with `openssl rand -base64 32`.
 
-Other install options (development server, global copy, Docker) are below.
+### 2. Start Dolt and create its app user
+
+The Dolt image ships only a local `root` account. Create the `bds` user before
+the app starts:
+
+```bash
+docker compose up -d dolt
+
+docker compose exec dolt dolt sql \
+  -q "CREATE USER 'bds'@'%' IDENTIFIED BY '<DOLT_PASSWORD>';"
+
+docker compose exec dolt dolt sql \
+  -q "GRANT ALL PRIVILEGES ON *.* TO 'bds'@'%';"
+```
+
+Replace `<DOLT_PASSWORD>` with the same value as `.env`. The global grant covers
+databases you create later. The Dolt healthcheck logs in as `bds`, so bds starts
+only after this step succeeds.
+
+### 3. Start bds
+
+```bash
+docker compose up -d
+```
+
+The app answers on port 3000. Open `http://localhost:3000` and sign in with
+`BDS_PASSWORD`. A request through a proxy must use `BDS_HOST` as its hostname.
+
+### 4. Create a project
+
+A project is a database that carries a beads `metadata` table. Create one on a
+host with `git` and `bd`. The compose Dolt port is not published by default.
+Uncomment the loopback mapping in `compose.yaml` for this step:
+
+```yaml
+    ports:
+      - "127.0.0.1:13306:3307"
+```
+
+Then run:
+
+```bash
+BEADS_DOLT_PASSWORD='<DOLT_PASSWORD>' bd init --server --external \
+  --server-host 127.0.0.1 --server-port 13306 \
+  --server-user bds --prefix my-project
+```
+
+Use the `bds` user, not `root`: the Dolt image's root account accepts only
+local connections, and the published port reaches the container from the host.
+
+Refresh the project list in the UI. The new database appears after discovery
+runs. Remove the port mapping when you finish, or keep it on loopback.
+
+### 5. Use the board
+
+The board reads and writes through `bd`. Open a project from the home list. See
+[Features](#features) for the views.
+
+## Configuration
+
+Every setting is an environment variable read at request time. A missing
+required variable stops the app at boot and names itself.
+
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `BDS_DOLT_HOST` | yes | none | Dolt SQL server host. |
+| `BDS_DOLT_PORT` | no | `3307` | Dolt SQL server port. |
+| `BDS_DOLT_USER` | yes | none | MySQL user for discovery, reads and `bd`. |
+| `BEADS_DOLT_PASSWORD` | no | empty | Password for the app user and every `bd` call. |
+| `BDS_DOLT_TLS` | no | off | Set to `1` for a TLS Dolt connection. |
+| `BDS_DATA_DIR` | no | `/data` | Writable data directory. |
+| `BDS_ACTOR` | no | `me` | First-run actor name. |
+| `BDS_AUTH_MODE` | no | `password` | `password`, `proxy` or `none`. |
+| `BDS_AUTH_PASSWORD` | password mode | none | Login password. |
+| `BDS_SESSION_SECRET` | password mode | none | Cookie signing secret. |
+| `BDS_PROXY_SECRET` | proxy mode | none | Shared secret for the trusted proxy. |
+| `BDS_ALLOWED_HOSTS` | no | none | Extra hostnames the app answers to. |
+| `BDS_DATABASES` | no | all | Comma-separated database allowlist. |
+| `BDS_EXCLUDE_DATABASES` | no | none | Comma-separated database denylist. |
+| `BDS_POLL_SECONDS` | no | `3` | Change-feed poll interval, clamped to 1–30. |
+| `BDS_BD_BIN` | no | `bd` | Path to the `bd` binary. |
+| `BDS_BD_TIMEOUT_SECONDS` | no | `30` | Hard timeout for every `bd` call and Dolt query. |
+| `BDS_PUBLIC_URL` | no | none | Public origin for secure cookies and links. |
+| `BDS_ALLOW_INSECURE` | no | off | Set to `1` to allow `BDS_AUTH_MODE=none`. |
+
+`BDS_DOLT_TLS=1` also sets `BEADS_DOLT_SERVER_TLS=1` for every `bd` call.
+
+The compose file sets the variables it needs from `.env`. To change one, edit
+`.env` and run `docker compose up -d` again.
+
+### Data directory
+
+```
+/data/
+  config.json
+  attachments/<projectId>/<beadId>/<file>
+  workspaces/<projectId>/.beads/metadata.json
+  workspaces/<projectId>/.beads/dolt-server.port
+```
+
+`config.json` holds settings and board orders. It does not hold a project list.
+A project is always a live database on the configured server.
+
+`attachments/` is user data. Back it up. `workspaces/` is a generated cache. The
+app deletes and rebuilds it at every boot, so it is never backed up.
+
+Compose uses a named volume for `/data`. If you bind-mount a host directory
+there instead, make it writable by uid `1001`, the container's `nextjs` user.
+
+### Backups
+
+Back up two things: the Dolt data volume and `BDS_DATA_DIR`. Skip
+`workspaces/`, which the app regenerates.
+
+Stop the stack for a consistent volume copy. Volume names carry the compose
+project prefix (the directory name by default):
+
+```bash
+docker compose stop
+
+docker run --rm -v bds_bds-data:/data:ro -v "$PWD":/backup alpine \
+  tar czf /backup/bds-data.tgz --exclude='./workspaces' -C /data .
+docker run --rm -v bds_dolt-data:/var/lib/dolt:ro -v "$PWD":/backup alpine \
+  tar czf /backup/dolt-data.tgz -C /var/lib/dolt .
+
+docker compose start
+```
+
+For a logical copy without stopping Dolt, run `dolt dump` once per database
+inside the Dolt container. The container mounts the data root at
+`/var/lib/dolt`, with one directory per database:
+
+```bash
+docker compose exec dolt sh -c \
+  'cd /var/lib/dolt/my-project && dolt dump --file-name /tmp/my-project.sql'
+docker compose cp dolt:/tmp/my-project.sql ./my-project.sql
+```
+
+Add `--force` to overwrite an existing dump. A logical dump restores with
+`dolt sql` or the MySQL client.
+
+To restore, extract both volumes and start the stack:
+`docker compose up -d`. Descriptors rebuild on boot, so a restored
+`workspaces/` is not needed.
+
+### Reverse proxy
+
+The app speaks plain HTTP on port 3000. Put TLS at the proxy, keep the browser
+`Host` header, and send `X-Forwarded-Proto: https`. The proxy must disable
+response buffering for the change stream. An nginx example:
+
+```nginx
+server {
+  listen 443 ssl;
+  server_name bds.example.com;
+
+  ssl_certificate     /etc/ssl/certs/bds.example.com.pem;
+  ssl_certificate_key /etc/ssl/private/bds.example.com.key;
+
+  location /api/p/ {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+    # The change stream is server-sent events. Buffering stalls it.
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 3600s;
+  }
+
+  location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  }
+}
+
+server {
+  listen 80;
+  server_name bds.example.com;
+  return 301 https://$host$request_uri;
+}
+```
+
+Set `BDS_HOST=bds.example.com`. The app then answers that hostname. It keeps
+answering `localhost` and IP addresses. Subpath hosting is not supported: serve
+the app at the root of its hostname.
+
+Do not expose the Dolt port to an untrusted network. If bds and Dolt are
+separate hosts, enable `BDS_DOLT_TLS=1` and terminate Dolt TLS with a
+certificate the app trusts. Test the pair before exposing it.
+
+## Authentication
+
+`bds` has one operator, one password, and no accounts or roles.
+
+- `password` (default): a login page and a signed session cookie. Five failed
+  attempts per 15 minutes are refused.
+- `proxy`: a trusted reverse proxy sends `X-BDS-Proxy-Secret` and
+  `X-Forwarded-User`. There is no login page.
+- `none`: requires `BDS_ALLOW_INSECURE=1`. It is a development mode and logs a
+  warning at boot.
+
+Public paths are the login flow, `/api/healthz`, `/api/readyz`, and static
+assets. Every other page redirects to `/login`. Every other API route returns
+`401` without a session.
+
+The app serves `/api/healthz` for liveness and `/api/readyz` for readiness.
+`healthz` is always `200` while the process runs. `readyz` returns `503` when
+Dolt or the `bd` binary is unavailable.
 
 ## Features
 
 - **Home** — due deferred beads, a combined activity feed across every project,
-  and a one-click project switcher.
+  and a project switcher that lists discovered databases.
 - **Board** — five columns (Backlog · Ready · In Progress · Blocked · Done).
   Cards show id, type, priority, assignee, dependency and comment counts, and
   origin. Filter by type, priority and origin, search full text, and hide or
@@ -77,7 +301,8 @@ Other install options (development server, global copy, Docker) are below.
   add a dependency.
 - **Insights** — throughput, created versus closed, cycle time, aging work and
   work-in-progress limits, split by human and agent where useful.
-- **Activity** — the newest human and agent actions, with the bead they touched.
+- **Activity** — the newest human and agent actions, read from the database
+  `events` table.
 - **Needs You** — beads an agent flagged for a decision, with a reply box and
   human approval gates.
 - **Create and edit** — add tasks and epics with type, priority, description,
@@ -89,162 +314,23 @@ Other install options (development server, global copy, Docker) are below.
   label. Delete is `bd delete`, behind a confirm.
 - **Human and agent attribution** — every bead and comment shows 👤 or 🤖,
   derived from a configurable human allowlist.
-- **Settings** — human actor and allowlist, poll interval, theme, time format
-  and the default view.
+- **Settings** — connection target, bd and schema versions, actor, allowlist,
+  poll interval, theme, time format and logout.
 - **Keyboard and command palette** — `n` new, `/` search, `?` shortcuts,
   `Cmd/Ctrl+K` palette, `Esc` closes the drawer or dialog, and `G` sequences
   jump between views.
 - **Install as an app** — the PWA manifest lets a browser install `bds` in a
   standalone window. See [Install as an app](#install-as-an-app-pwa).
 
-## How it works
-
-- **Beads has no HTTP API**, so every bead read and write goes through the `bd`
-  CLI (`bd … --json`, `BD_JSON_ENVELOPE=1`). The bridge is
-  [`lib/bd.ts`](lib/bd.ts). `bd` stays the single source of truth, and the app
-  adds **zero** new persisted schema.
-- The home dashboard's due list comes from the same `bd export` as the bead
-  list, which includes `defer_until` on bd 1.3.4. It runs one export per
-  project, and the snapshot caches for 30 seconds.
-- An optional Dolt provisioner in [`lib/dolt-sync.ts`](lib/dolt-sync.ts) creates
-  `.beads` stubs for databases on a Dolt SQL server. It does not change bead
-  data itself.
-- The UI was designed in **Claude Design** and rebuilt with Next.js and
-  shadcn/Tailwind. The original export and a screen/token map live in
-  [`design/ui-export/`](design/ui-export/).
-
 ### Backlog and attribution
 
 - **Backlog** maps to beads' built-in `deferred` status. **Ready** means open and
   unblocked. Dragging between columns runs `bd update --status` or `bd close`.
-- Beads has no human-versus-agent flag, so the UI stamps its own writes with a
-  configured human actor (`BEADS_ACTOR`). Anyone in the human allowlist renders
-  as 👤, and everyone else renders as 🤖.
+- Beads has no human-versus-agent flag, so the UI stamps its own writes with the
+  session actor. Anyone in the human allowlist renders as 👤, and everyone else
+  renders as 🤖.
 - **Archive** is `bd close` plus an `archived` label, which is reversible.
   **Delete** is `bd delete`.
-
-## Run it
-
-**Prerequisites:** Node 20+ and npm. For live data you also need the
-[`bd`](https://github.com/gastownhall/beads) binary on your `PATH` and a
-directory with a `.beads` repo (`bd init`). Without `bd`, the app still starts
-and asks you to add a project.
-
-```bash
-npm install
-npm run dev            # http://localhost:3000
-```
-
-Run from a directory that contains a `.beads` repo, or point Settings at one.
-Override the repo with `BEADS_REPO=/path/to/project` and the binary with
-`BD_BIN=/path/to/bd`.
-
-Set the human actor and allowlist, poll interval, theme and time format in
-**Settings**. Those settings live under your OS config directory, not in beads.
-
-### Dolt projects (optional)
-
-If you run a Dolt SQL server, set `SCOTTY_DOLT_HOST` to provision one project per
-database. `bds` writes a `.beads` stub for each database and registers it in the
-home dashboard's project switcher. The variable is the on/off switch.
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `SCOTTY_DOLT_HOST` | unset | Enables provisioning. Empty means `host.docker.internal`. |
-| `SCOTTY_DOLT_PORT` | `3307` | Dolt SQL server port. |
-| `SCOTTY_DOLT_USER` | `root` | Dolt SQL user. |
-| `SCOTTY_DOLT_PASSWORD` | `BEADS_DOLT_PASSWORD` | Dolt SQL password. |
-| `SCOTTY_PROJECTS_DIR` | config dir `/dolt-projects` | Where the stubs are written. |
-| `SCOTTY_SYNC_SECONDS` | `300` | How often to rescan databases. |
-
-## Install globally
-
-Install once from a clone, then run `scotty` (or `bead-me-up-scotty`) from **any**
-directory. It starts the production server on a free port (default 3000) and
-opens your browser. Run it from a folder that has a `.beads` repo to jump
-straight to that project. Otherwise you land on the home dashboard. Requires Node
-20+.
-
-Flags: `-p, --port <n>` · `--host <h>` · `--no-open` · `--help`.
-
-**Recommended — `npm link` (keep the clone):**
-
-```bash
-git clone https://github.com/nicnic-cc/bds.git bds
-cd bds
-npm ci
-npm run build
-npm link
-scotty                 # from anywhere
-```
-
-The global command is a symlink to the clone, so keep it on disk and re-run
-`npm run build` after pulling changes. Uninstall:
-`npm rm -g bead-me-up-scotty`.
-
-**Alternative — global copy (the clone can be deleted):**
-
-```bash
-git clone https://github.com/nicnic-cc/bds.git bds
-cd bds
-npm ci
-rm -rf .next           # ensure a clean build (only the prod build is shipped)
-npm run build
-npm install -g .
-scotty                 # from anywhere; the clone can now be deleted
-```
-
-To update, rebuild and re-run `npm install -g .`. If that hits a permissions
-error, use a user-owned npm prefix: `npm config set prefix ~/.npm-global` and add
-`~/.npm-global/bin` to your `PATH`.
-
-## Docker
-
-```bash
-docker build -t bds .
-docker run -p 3000:3000 bds      # → http://localhost:3000
-```
-
-> The build runs `npm ci`, which needs the committed `package-lock.json` for
-> reproducible installs. The lockfile is tracked in the repo, so a clean clone
-> builds without a prior `npm install`.
-
-The image includes the `bd` CLI, so real data works out of the box. Mount your
-project directory and point `BEADS_REPO` at it:
-
-```bash
-BEADS_REPO=/path/to/project
-docker run -d -p 3000:3000 \
-  --name bds \
-  -v $BEADS_REPO:/data \
-  -e BEADS_REPO=/data \
-  bds
-```
-
-The container runs as a non-root `nextjs` user with `HOME=/home/nextjs` and
-`XDG_CONFIG_HOME=/home/nextjs/.config`, so `bd` and app settings have a valid
-runtime config directory. On Linux, if `bd` fails with permission errors writing
-to the mounted `.beads` directory, run as your host user:
-`--user $(id -u):$(id -g)`. The config dirs are world-writable, so settings keep
-working that way.
-
-Settings live inside the container, so they are lost when it is recreated.
-Bind-mount the config dir to keep them:
-
-```bash
--v "$HOME/.config/bead-me-up-scotty:/home/nextjs/.config/bead-me-up-scotty"
-```
-
-Container limitations:
-
-- The image has no `git`, so Dolt remote sync (`refs/dolt/data`) and `bd init`
-  do not work inside it. Run those on the host. UI edits (create, update, close)
-  work fine, but they will not auto-push until you sync from the host.
-- The bundled `bd` version is pinned in the Dockerfile (`ARG BD_VERSION`).
-  Override it with `--build-arg BD_VERSION=<version>` to match your host.
-- Opening the container at `http://localhost:3000` or by IP works as-is. To use
-  a hostname, pass `-e SCOTTY_ALLOWED_HOSTS=<name>`. See
-  [Opening bds by a hostname](#opening-bds-by-a-hostname).
 
 ## Focus view
 
@@ -286,37 +372,11 @@ session cookie preserves it through reloads, and browser session restoration may
 also restore that cookie. Other browser sessions are unaffected. Settings lets
 you enable it again after dismissing the banner.
 
-Set `SCOTTY_READ_ONLY=1` (or `true`) when launching `bds` to make read-only the
+Set `SCOTTY_READ_ONLY=1` (or `true`) on the container to make read-only the
 default for new browser sessions. A browser can explicitly override that default
-from the banner. This is a local viewing preference, not a permissions system.
-Project write requests are rejected by the server while the requesting browser
-is read-only. Application settings remain available.
-
-## Opening bds by a hostname
-
-`bds` only answers browsers that address it as `localhost` (or `*.localhost`)
-or by an IP address such as `127.0.0.1` or `192.168.1.20`. Requests that arrive
-under any other hostname, and writes sent from another website, are refused.
-This stops web pages you visit from changing your beads or reading them through
-DNS rebinding.
-
-If you reach `bds` through a LAN name (`mybox.local`) or a reverse-proxy domain,
-allow it explicitly:
-
-```bash
-SCOTTY_ALLOWED_HOSTS=mybox.local,tracker.example.com scotty
-```
-
-`SCOTTY_ALLOWED_HOSTS=*` accepts any hostname. That turns off the DNS-rebinding
-protection, so only use it when something else (a reverse proxy, a private
-network) decides who can reach `bds`. Writes sent from other websites are still
-refused even with `*`. To accept writes from a proxy's address, list that name
-explicitly. Each refusal explains which setting would allow it, both in the
-browser and once in the terminal running `bds`.
-
-Scripts and tools that call the API at `localhost` or an IP address are
-unaffected. Only browser requests carry the `Origin` header that the cross-site
-check looks at.
+from the banner. This is a viewing preference, not a permissions system. Project
+write requests are rejected by the server while the requesting browser is
+read-only. Application settings remain available.
 
 ## Install as an app (PWA)
 
@@ -324,60 +384,84 @@ check looks at.
 install it as a standalone window. There is no service worker and no offline
 mode. An installed `bds` still needs the server.
 
-Install needs a secure origin. Open `bds` at `http://localhost:<port>` on the
-machine running it, or through an HTTPS reverse proxy. A plain HTTP address on
-the LAN is not a secure origin, so browsers do not offer install.
-
-Behind a reverse proxy, keep the browser's `Host` header and send
-`X-Forwarded-Proto: https`. Start `bds` with the public hostname:
-
-```bash
-SCOTTY_ALLOWED_HOSTS=tracker.example.com scotty
-```
-
-The app has no authentication. Anyone who reaches the URL can read and write
-your beads or browse the server filesystem through the folder picker. Put an
-access gate at the proxy before sharing it. `BEADS_FS_ROOT` narrows the folder
-picker only, and `SCOTTY_READ_ONLY` is a viewing preference, not access control.
+Install needs a secure origin. Open `bds` through the HTTPS reverse proxy.
+`http://localhost:3000` also counts on the machine that runs the container. A
+plain HTTP address on the LAN does not, so browsers do not offer install there.
 
 On iOS, use Share → Add to Home Screen.
+
+## How it works
+
+- A project is a database on one configured Dolt server. Discovery runs
+  `SHOW DATABASES`, then reads `metadata._project_id` for each candidate. A
+  database without that row is not a beads project and is skipped.
+- Beads has no HTTP API, so every bead read and write goes through the `bd` CLI
+  (`bd … --json`, `BD_JSON_ENVELOPE=1`). The bridge is
+  [`lib/bd.ts`](lib/bd.ts). The app adds zero new persisted schema.
+- `bd` needs a directory that contains `.beads`. The app generates one
+  descriptor per project under `BDS_DATA_DIR/workspaces/` and runs `bd` there
+  with the server connection environment. The descriptors are regenerated at
+  boot.
+- Every `bd` call sets `BD_DOLT_AUTO_COMMIT=on`. The change feed and Dolt
+  history depend on committed writes.
+- Activity reads the database `events` table. Live updates poll a cheap
+  fingerprint per project while a browser subscribes, and emit immediately on a
+  write made through bds.
+- Sessions and the password check live in [`lib/auth.ts`](lib/auth.ts).
+  [`proxy.ts`](proxy.ts) enforces them at one choke point, along with the Host
+  and Origin checks.
 
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · shadcn/ui ·
 TanStack Query (polling and optimistic drag-and-drop) · dnd-kit (board) ·
-@xyflow/react (dependency graph) · Zod (validates `bd` output *and* forms).
+@xyflow/react (dependency graph) · mysql2 (Dolt discovery and reads) · Zod
+(validates `bd` output *and* forms).
 
 ## Project layout
 
 ```
 app/                    # pages and API route handlers
-  api/home/route.ts     # home dashboard snapshot: due beads and merged activity
-  api/p/[projectId]/beads/**   # list, create, update, status, comments, deps, archive, stream
+  api/healthz/          # liveness
+  api/readyz/           # Dolt and bd readiness
+  api/auth/             # login, logout, session
+  api/projects/         # discovery and refresh
+  api/p/[projectId]/    # beads, comments, dependencies, attachments, stream
 lib/
-  bd.ts                 # the bd CLI bridge (execFile and JSON envelope)
-  store.ts              # storage interface over the bd CLI
-  home.ts               # home snapshot: due rows, merged activity, 30s cache
-  schema.ts             # Zod schemas and types (bd data model)
-  beads-view.ts         # pure view-model helpers
-  config.ts             # local settings and project registry
-  dolt-sync.ts          # optional Dolt project provisioning
+  env.ts                # runtime settings from the environment
+  dolt.ts               # mysql2 pool and discovery cache
+  projects.ts           # discovery filters and _project_id probe
+  workspace.ts          # generated .beads descriptors
+  bd.ts                 # the bd CLI bridge
+  change-feed.ts        # polled fingerprint and SSE subscribers
+  events.ts             # database events to activity
+  auth.ts               # sessions, password and proxy trust
+  config.ts             # app settings under BDS_DATA_DIR
 components/             # board, list, drawer, views, settings, home dashboard
+proxy.ts                # host, auth and origin guard
 ```
 
 ## Verify
 
 ```bash
-npm run build         # typecheck and production build
-npm run lint          # eslint
+npm ci
+npm run lint
+npm run build
 ```
 
-The Playwright scripts in `scripts/` run against a server set by
-`SCOTTY_TEST_URL`. See the comment at the top of each script.
+The self-host scripts in `scripts/` expect a Dolt server with two beads
+databases. Point them at one with `BDS_TEST_DOLT_HOST`, `BDS_TEST_DOLT_PORT`,
+`BDS_TEST_DOLT_USER` and `BDS_TEST_DOLT_PASSWORD`:
+
+```bash
+node scripts/test-readiness.mjs dolt-up
+node scripts/test-auth.mjs redirect
+node scripts/test-logging.mjs
+```
 
 ## Security
 
-Please report vulnerabilities privately, not in a public issue. See
+Report vulnerabilities privately, not in a public issue. See
 [SECURITY.md](SECURITY.md).
 
 ## License

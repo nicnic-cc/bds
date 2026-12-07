@@ -1,0 +1,93 @@
+# bds plus one external Dolt SQL server.
+#
+# Before the first start, copy .env.example to .env and fill it in, then create
+# the Dolt app user with the two-step commands in README.md. `docker compose
+# up -d` alone cannot create that user: the Dolt image ships only a local root
+# account.
+services:
+  bds:
+    build: .
+    image: bds
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    depends_on:
+      dolt:
+        condition: service_healthy
+    environment:
+      BDS_DOLT_HOST: dolt
+      BDS_DOLT_PORT: "3307"
+      BDS_DOLT_USER: bds
+      BEADS_DOLT_PASSWORD: ${DOLT_PASSWORD}
+      BDS_DATA_DIR: /data
+      BDS_ACTOR: ${BDS_ACTOR:-me}
+      BDS_AUTH_MODE: password
+      BDS_AUTH_PASSWORD: ${BDS_PASSWORD}
+      BDS_SESSION_SECRET: ${BDS_SESSION_SECRET}
+      # The public hostname browsers use. Keep localhost/IP access working too.
+      BDS_ALLOWED_HOSTS: ${BDS_HOST}
+      # Set when the proxy's X-Forwarded-Proto header is not enough to make the
+      # session cookie Secure, for example BDS_PUBLIC_URL=https://bds.example.com
+      # BDS_PUBLIC_URL: ${BDS_PUBLIC_URL:-}
+    volumes:
+      - bds-data:/data
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # A single operator fits in a few hundred MB, but every project read is a
+    # full bd export. Measure, then uncomment and tune.
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 512M
+
+  dolt:
+    image: dolthub/dolt:1.88.2
+    restart: unless-stopped
+    # The healthcheck logs in as the app user, so it also proves the two-step
+    # grant worked. A fresh image ships only a local root account.
+    environment:
+      DOLT_PASSWORD: ${DOLT_PASSWORD}
+    command:
+      - sql-server
+      - --host=0.0.0.0
+      - --port=3307
+      - --data-dir=/var/lib/dolt
+    volumes:
+      - dolt-data:/var/lib/dolt
+    # Not published by default: bds reaches it over the compose network, and an
+    # open Dolt port is a credential-bearing service. Uncomment to run
+    # `bd init --server` from this host, which keeps the port on loopback.
+    # ports:
+    #   - "127.0.0.1:13306:3307"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - dolt --host=127.0.0.1 --port=3307 --user=bds --password="$$DOLT_PASSWORD" --no-tls sql -q 'SELECT 1'
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  bds-data:
+  dolt-data:

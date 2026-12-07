@@ -42,17 +42,17 @@ ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 ENV HOME=/home/nextjs
 ENV XDG_CONFIG_HOME=/home/nextjs/.config
+# The app writes config, attachments and generated workspace descriptors here.
+# Compose mounts a named volume at this path.
+ENV BDS_DATA_DIR=/data
 
-# Run as a non-root user for security and give bd a real home/config dir.
-# The home/config dirs are world-writable so `docker run --user <uid>:<gid>`
-# (the README's fix for mounted-volume permission errors) can still write app
-# settings and bd state — Debian's HOME_MODE 0700 would otherwise block any
-# uid other than 1001 from even traversing /home/nextjs.
+# Run as a non-root user and give bd a real home/config dir. Compose starts the
+# image as `nextjs`, so home and data stay owned by it. A bind-mounted /data
+# must be writable by uid 1001; the README covers that.
 RUN groupadd --system --gid 1001 nodejs \
  && useradd --system --uid 1001 --gid nodejs --create-home --home-dir /home/nextjs nextjs \
- && mkdir -p /home/nextjs/.config \
- && chown -R nextjs:nodejs /home/nextjs \
- && chmod 0777 /home/nextjs /home/nextjs/.config
+ && mkdir -p /home/nextjs/.config /data \
+ && chown -R nextjs:nodejs /home/nextjs /data
 
 # Copy the standalone server, static assets, and public files.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
@@ -65,5 +65,10 @@ COPY --from=bd --chown=nextjs:nodejs /usr/local/bin/bd /usr/local/bin/bd
 USER nextjs
 
 EXPOSE 3000
+
+# Liveness: the process answers. Dolt outages belong to /api/readyz, not here,
+# so the runtime does not restart a healthy container during a Dolt restart.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 CMD ["node", "server.js"]
