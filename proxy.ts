@@ -1,62 +1,99 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isReadOnly } from "@/lib/config";
-import { checkRequest } from "@/lib/request-guard";
+import {
+  checkHost,
+  checkOrigin,
+  type GuardVerdict,
+} from "@/lib/request-guard";
+import { currentIdentity, isPublicPath, safeNext } from "@/lib/auth";
 
 /**
- * Two request-level guards, at one choke point instead of in each handler.
+ * One choke point for three request checks, in this order:
  *
- * 1. Cross-site protection (every page and API request): refuse writes whose
- *    Origin is another site, and any request addressed by a hostname that DNS
- *    rebinding could forge. See lib/request-guard.ts.
+ * 1. Host: refuse a name DNS rebinding could forge. Runs for public paths too.
+ * 2. Authentication: every page and API route except isPublicPath() needs a
+ *    session (password mode) or a trusted proxy header (proxy mode). A page
+ *    redirects to /login?next=<path>; an API route answers 401.
+ * 3. Origin: refuse a write sent from another website. Runs after
+ *    authentication, so an anonymous cross-site write is a plain 401.
  *
- * 2. Viewer mode (SCOTTY_READ_ONLY=1): refuse every project-data mutation.
- *    Anything non-GET under /api/p/ writes bead data, attachments or ordering.
- *    That data is off-limits when the beads store is owned by an external
- *    writer (the bd CLI). App-level endpoints (/api/config, /api/projects)
- *    stay available: they manage this app, not the beads data. The launch flag
- *    supplies the default; a session cookie can override it for one browser.
- *    This is a local viewing preference, not access control. UI editors honor
- *    the same effective mode.
+ * Then the viewer-mode guard (SCOTTY_READ_ONLY=1) refuses project-data
+ * mutations. That is a viewing preference, not access control, so it stays
+ * after authentication.
  *
- * `proxy`, not `middleware`: Next 16 deprecated the `middleware` file
- * convention in favour of `proxy` and warns on every build. The rename also
- * pins the runtime — `proxy` is always Node and cannot be configured to Edge,
- * which is what lets this read `process.env` at request time. That matters
- * here: the global install ships a pre-built `.next`, so the flags are only ever
- * set at launch, and an Edge-runtime guard with SCOTTY_READ_ONLY inlined at
- * build time would have failed open while the UI still claimed read-only.
+ * `proxy`, not `middleware`: Next 16 renamed the convention, and proxy is
+ * always the Node runtime. That is what lets it read process.env and node:crypto
+ * at request time.
  */
-// Refusals are logged once per reason and address, so someone whose setup
-// stopped working sees the fix in the terminal running bds, not only in
-// a browser's network panel.
 const reported = new Set<string>();
 
+function refuse(
+  req: NextRequest,
+  verdict: Extract<GuardVerdict, { ok: false }>,
+  status = 403,
+) {
+  const key = `${verdict.code}:${verdict.error}`;
+  if (!reported.has(key)) {
+    reported.add(key);
+    console.warn(
+      `[bds] warn ${req.method} ${req.nextUrl.pathname} refused: ${verdict.error}`,
+    );
+  }
+  if (req.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.json(
+      { error: verdict.error, code: verdict.code },
+      { status },
+    );
+  }
+  return new NextResponse(verdict.error, {
+    status,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
 export function proxy(req: NextRequest) {
-  const verdict = checkRequest({
+  const { pathname } = req.nextUrl;
+
+  const hostVerdict = checkHost({
+    host: req.headers.get("host"),
+    allowedHosts: process.env.BDS_ALLOWED_HOSTS,
+  });
+  if (!hostVerdict.ok) return refuse(req, hostVerdict);
+
+  if (!isPublicPath(pathname) && !currentIdentity(req.headers)) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: "Authentication required.", code: "unauthenticated" },
+        { status: 401 },
+      );
+    }
+    const url = new URL("/login", req.nextUrl);
+    url.searchParams.set("next", safeNext(pathname + req.nextUrl.search));
+    return NextResponse.redirect(url, 302);
+  }
+
+  const originVerdict = checkOrigin({
     method: req.method,
     host: req.headers.get("host"),
     origin: req.headers.get("origin"),
     secFetchSite: req.headers.get("sec-fetch-site"),
-    allowedHosts: process.env.SCOTTY_ALLOWED_HOSTS,
+    allowedHosts: process.env.BDS_ALLOWED_HOSTS,
   });
-  if (!verdict.ok) {
-    const key = `${verdict.code}:${verdict.error}`;
-    if (!reported.has(key)) {
-      reported.add(key);
-      console.warn(`[scotty] ${req.method} ${req.nextUrl.pathname} refused: ${verdict.error}`);
-    }
-    if (req.nextUrl.pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: verdict.error, code: verdict.code }, { status: 403 });
-    }
-    return new NextResponse(verdict.error, { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-  }
+  if (!originVerdict.ok) return refuse(req, originVerdict);
 
   if (
-    req.nextUrl.pathname.startsWith("/api/p/") &&
-    isReadOnly(req) && req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS"
+    pathname.startsWith("/api/p/") &&
+    isReadOnly(req) &&
+    req.method !== "GET" &&
+    req.method !== "HEAD" &&
+    req.method !== "OPTIONS"
   ) {
     return NextResponse.json(
-      { error: "Read Only Mode is enabled. Use the top banner to enable editing for this browser session.", code: "read_only" },
+      {
+        error:
+          "Read Only Mode is enabled. Use the top banner to enable editing for this browser session.",
+        code: "read_only",
+      },
       { status: 403 },
     );
   }

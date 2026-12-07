@@ -77,6 +77,8 @@ const child = spawn(
       BDS_DOLT_USER: fixture.user,
       BEADS_DOLT_PASSWORD: fixture.password,
       BDS_DATA_DIR: dataDir,
+      BDS_AUTH_MODE: "none",
+      BDS_ALLOW_INSECURE: "1",
       BDS_ACTOR: "feed-test",
       BEADS_ACTOR: "feed-test",
       XDG_CONFIG_HOME: configHome,

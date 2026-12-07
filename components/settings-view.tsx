@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Icon } from "@/components/icons";
@@ -31,10 +32,10 @@ export function SettingsView() {
     <div className="flex h-full min-h-0 flex-col">
       <ViewHeader
         title="Settings"
-        subtitle="Local config · stored under the OS config dir, not in beads"
+        subtitle="Settings · stored in the data directory, not in beads"
       />
       <div className="bd-scroll min-h-0 flex-1 overflow-y-auto p-[24px_22px] pb-[calc(24px+env(safe-area-inset-bottom))]">
-        <div className="mx-auto mb-[18px] flex max-w-[620px] flex-col gap-[18px]"><ViewerModeSetting /><DefaultViewSetting /></div>
+        <div className="mx-auto mb-[18px] flex max-w-[620px] flex-col gap-[18px]"><ViewerModeSetting /><DefaultViewSetting /><SessionCard /></div>
         {data ? (
           <SettingsForm key={key} data={data} />
         ) : (
@@ -42,6 +43,43 @@ export function SettingsView() {
         )}
       </div>
     </div>
+  );
+}
+
+function SessionCard() {
+  const router = useRouter();
+  const [pending, setPending] = React.useState(false);
+  const logout = async () => {
+    setPending(true);
+    try {
+      await api.auth.logout();
+    } catch {
+      // Leave for the login page anyway; the cookie is cleared server-side when
+      // the request lands.
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
+  };
+  return (
+    <Card title="Session">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <div className="text-[13px]">Sign out of bds</div>
+          <div className="text-[11.5px] text-[var(--text-3)]">
+            Clears the session cookie in this browser. You will need the password
+            to sign in again.
+          </div>
+        </div>
+        <button
+          onClick={() => void logout()}
+          disabled={pending}
+          className="flex h-[34px] shrink-0 items-center gap-[7px] rounded-[9px] border border-border bg-[var(--surface-2)] px-[13px] text-[12.5px] hover:bg-[var(--surface-3)] disabled:opacity-50"
+        >
+          {pending ? "Signing out…" : "Log out"}
+        </button>
+      </div>
+    </Card>
   );
 }
 

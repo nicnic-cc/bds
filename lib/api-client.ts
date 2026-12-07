@@ -111,19 +111,6 @@ export interface DoctorResponse {
   };
 }
 
-export interface FsEntry {
-  name: string;
-  path: string;
-  hasBeads: boolean;
-}
-export interface FsResponse {
-  path: string;
-  parent: string | null;
-  home: string;
-  hasBeads: boolean;
-  entries: FsEntry[];
-}
-
 /**
  * An error from the scotty API that preserves the server's machine-stable
  * `code` and any raw `detail`. The plain `Error` thrown before this dropped
@@ -142,6 +129,20 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * A session that expired mid-use sends the browser to the login page with the
+ * current path so it can come back. The login page itself does a raw fetch, so
+ * a wrong password never bounces through here.
+ */
+function redirectToLogin(): void {
+  if (typeof window === "undefined") return;
+  const { pathname, search } = window.location;
+  if (pathname === "/login") return;
+  window.location.replace(
+    `/login?next=${encodeURIComponent(pathname + search)}`,
+  );
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
@@ -149,6 +150,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401) redirectToLogin();
     const b = body as { error?: string; code?: string; detail?: string };
     throw new ApiError(
       b.error || `Request failed (${res.status})`,
@@ -283,14 +285,13 @@ export const api = {
     list: () => request<ProjectsResponse>("/api/projects"),
     refresh: () =>
       request<ProjectsResponse>("/api/projects/refresh", { method: "POST" }),
-    // The folder browser still ships in the bundle and needs this to type-check.
-    // The route is gone, so it only ever returns a 405 if something reaches it.
-    add: (path: string) =>
-      request<ProjectInfo>("/api/projects", { method: "POST", body: JSON.stringify({ path }) }),
   },
 
-  fs: {
-    browse: (path?: string) =>
-      request<FsResponse>(`/api/fs${path ? `?path=${enc(path)}` : ""}`),
+  auth: {
+    session: () =>
+      request<{ actor: string; mode: "password" | "proxy" | "none" }>(
+        "/api/auth/session",
+      ),
+    logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   },
 };

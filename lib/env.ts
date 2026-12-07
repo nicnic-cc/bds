@@ -17,10 +17,27 @@ export interface DoltSettings {
   excludeDatabases: string[];
 }
 
+export type AuthMode = "password" | "proxy" | "none";
+
+export interface AuthSettings {
+  mode: AuthMode;
+  /** Login password, password mode only. */
+  password: string;
+  /** Cookie signing secret, password mode only. */
+  sessionSecret: string;
+  /** Shared secret a trusted proxy sends, proxy mode only. */
+  proxySecret: string;
+  /** Public origin; https on it makes the session cookie Secure. */
+  publicUrl: string;
+  /** Development escape hatch for `BDS_AUTH_MODE=none`. */
+  allowInsecure: boolean;
+}
+
 export interface RuntimeEnv {
   dolt: DoltSettings;
   dataDir: string;
   actor: string;
+  auth: AuthSettings;
 }
 
 export class EnvError extends Error {
@@ -64,10 +81,46 @@ function enabled(value: string | undefined): boolean {
   return value === "1" || value === "true";
 }
 
+const AUTH_MODES: ReadonlySet<string> = new Set(["password", "proxy", "none"]);
+
+function authMode(value: string | undefined): AuthMode {
+  const raw = (value ?? "password").trim().toLowerCase();
+  return AUTH_MODES.has(raw) ? (raw as AuthMode) : "password";
+}
+
+export function parseAuth(
+  source: Record<string, string | undefined> = process.env,
+): AuthSettings {
+  return {
+    mode: authMode(source.BDS_AUTH_MODE),
+    password: source.BDS_AUTH_PASSWORD ?? "",
+    sessionSecret: source.BDS_SESSION_SECRET ?? "",
+    proxySecret: source.BDS_PROXY_SECRET ?? "",
+    publicUrl: source.BDS_PUBLIC_URL?.trim() ?? "",
+    allowInsecure: enabled(source.BDS_ALLOW_INSECURE),
+  };
+}
+
+let warnedInsecureNone = false;
+
+/**
+ * `BDS_AUTH_MODE=none` is a development escape hatch. Say so once, when the
+ * process starts: instrumentation calls parseEnv at boot.
+ */
+function warnInsecureNone(auth: AuthSettings): void {
+  if (auth.mode !== "none" || !auth.allowInsecure || warnedInsecureNone) return;
+  warnedInsecureNone = true;
+  console.warn(
+    "[bds] warn auth mode none is enabled; every page and API route is open. Do not run this on a public network.",
+  );
+}
+
 export function parseEnv(
   source: Record<string, string | undefined> = process.env,
 ): RuntimeEnv {
   const databases = commaList(source.BDS_DATABASES);
+  const auth = parseAuth(source);
+  warnInsecureNone(auth);
   return {
     dolt: {
       host: required(source, "BDS_DOLT_HOST"),
@@ -80,5 +133,6 @@ export function parseEnv(
     },
     dataDir: source.BDS_DATA_DIR?.trim() || "/data",
     actor: source.BDS_ACTOR?.trim() || "me",
+    auth,
   };
 }

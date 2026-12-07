@@ -14,7 +14,7 @@
  *   still sends the attacker's name in Host, so only names that cannot be
  *   rebound are answered: localhost, *.localhost and IP literals. Anything
  *   else (a LAN hostname, a reverse-proxy domain) is opt-in through
- *   SCOTTY_ALLOWED_HOSTS.
+ *   BDS_ALLOWED_HOSTS.
  *
  * Non-browser clients (the launcher, curl, scripts) send no Origin and are
  * unaffected. Kept free of imports so scripts/test-request-guard.mjs can load it
@@ -28,7 +28,7 @@ export type GuardInput = {
   host: string | null;
   origin: string | null;
   secFetchSite: string | null;
-  /** Comma-separated SCOTTY_ALLOWED_HOSTS value; "*" disables the Host check. */
+  /** Comma-separated BDS_ALLOWED_HOSTS value; "*" disables the Host check. */
   allowedHosts?: string;
 };
 
@@ -73,18 +73,24 @@ export function isAllowedHost(host: string | null, allowedHosts?: string): boole
   return list.includes(name);
 }
 
-export function checkRequest(input: GuardInput): GuardVerdict {
+/** The Host half of the guard. proxy.ts runs it before authentication. */
+export function checkHost(
+  input: Pick<GuardInput, "host" | "allowedHosts">,
+): GuardVerdict {
+  if (isAllowedHost(input.host, input.allowedHosts)) return { ok: true };
+  const name = hostnameOf(input.host ?? "");
+  return {
+    ok: false,
+    code: "host_not_allowed",
+    error: `bds only answers requests addressed to localhost or an IP address. ` +
+      `To open it as "${name}", start it with BDS_ALLOWED_HOSTS=${name} ` +
+      `(or BDS_ALLOWED_HOSTS=* to accept any hostname).`,
+  };
+}
+
+/** The cross-site half. proxy.ts runs it after authentication. */
+export function checkOrigin(input: GuardInput): GuardVerdict {
   const { method, host, origin, secFetchSite, allowedHosts } = input;
-  if (!isAllowedHost(host, allowedHosts)) {
-    const name = hostnameOf(host ?? "");
-    return {
-      ok: false,
-      code: "host_not_allowed",
-      error: `bds only answers requests addressed to localhost or an IP address. ` +
-        `To open it as "${name}", start it with SCOTTY_ALLOWED_HOSTS=${name} ` +
-        `(or SCOTTY_ALLOWED_HOSTS=* to accept any hostname).`,
-    };
-  }
   if (SAFE_METHODS.has(method.toUpperCase())) return { ok: true };
 
   if (origin) {
@@ -105,7 +111,7 @@ export function checkRequest(input: GuardInput): GuardVerdict {
         code: "cross_origin",
         error: name
           ? `Refused a change sent from ${name}, which is not this bds instance's address. If you open bds through ` +
-            `${name} (for example a reverse proxy), start it with SCOTTY_ALLOWED_HOSTS=${name}.`
+            `${name} (for example a reverse proxy), start it with BDS_ALLOWED_HOSTS=${name}.`
           : "Refused a change sent from a sandboxed or local page (no web address).",
       };
     }
@@ -116,4 +122,10 @@ export function checkRequest(input: GuardInput): GuardVerdict {
     return { ok: false, code: "cross_origin", error: "Refused a change sent from another website." };
   }
   return { ok: true };
+}
+
+/** Host then Origin, for callers that need both in one call. */
+export function checkRequest(input: GuardInput): GuardVerdict {
+  const host = checkHost(input);
+  return host.ok ? checkOrigin(input) : host;
 }
