@@ -10,6 +10,7 @@ node_modules
 # Docs, design, and agent config — not needed in the image
 design/
 docs/
+assets/
 .agents/
 .claude/
 .github/

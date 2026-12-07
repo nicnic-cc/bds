@@ -51,6 +51,8 @@ docker compose up -d
 The app answers on port 3000. Open `http://localhost:3000` and sign in with
 `BDS_PASSWORD`. A request through a proxy must use `BDS_HOST` as its hostname.
 
+![The bds login page](../assets/screenshots/login.png)
+
 ### 4. Create a project
 
 A project is a database that carries a beads `metadata` table. Create one on a
