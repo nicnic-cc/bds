@@ -1,14 +1,14 @@
 import "server-only";
 import type { Bead } from "./schema";
 import { originOf, type Origin } from "./attribution";
-import type { RawInteraction } from "./interactions";
+import { eventStatus, type BeadEvent } from "./events";
 import { BOARD_COLUMNS, colOf } from "./board-columns";
 import { makeIndex } from "./beads-view";
 
 /**
  * Flow metrics for the Insights dashboard, derived from the bead list plus the
- * interaction log (status transitions). Everything is computed server-side so
- * the client only renders. Reuses lib/interactions readInteractions output.
+ * database events table (status transitions). Everything is computed
+ * server-side so the client only renders.
  */
 
 const DAY = 86_400_000;
@@ -71,7 +71,7 @@ function cycleStat(durations: number[]): CycleStat {
 
 export function computeInsights(
   beads: Bead[],
-  events: RawInteraction[],
+  events: BeadEvent[],
   humanAllowlist: string[],
   days: number,
   now: number,
@@ -85,23 +85,27 @@ export function computeInsights(
   const tp = new Map(buckets.map((d) => [d, { date: d, human: 0, agent: 0, total: 0 }]));
   const cc = new Map(buckets.map((d) => [d, { date: d, created: 0, closed: 0 }]));
 
-  // From the interaction log: first in_progress per issue + close events.
+  // From the events table: first in_progress per issue + close events.
   const firstInProgress = new Map<string, number>();
   const closeEvents: { issueId: string; at: number; actor?: string }[] = [];
   for (const ev of events) {
-    if (ev.kind !== "field_change" || ev.extra?.field !== "status" || !ev.issue_id) continue;
-    const at = ms(ev.created_at);
+    const at = ms(ev.at);
     if (at === null) continue;
-    if (ev.extra.new_value === "in_progress") {
-      const prev = firstInProgress.get(ev.issue_id);
-      if (prev === undefined || at < prev) firstInProgress.set(ev.issue_id, at);
-    } else if (ev.extra.new_value === "closed") {
-      closeEvents.push({ issueId: ev.issue_id, at, actor: ev.actor });
+    if (ev.eventType === "claimed") {
+      const prev = firstInProgress.get(ev.issueId);
+      if (prev === undefined || at < prev) firstInProgress.set(ev.issueId, at);
+    } else if (ev.eventType === "status_changed") {
+      if (eventStatus(ev) === "in_progress") {
+        const prev = firstInProgress.get(ev.issueId);
+        if (prev === undefined || at < prev) firstInProgress.set(ev.issueId, at);
+      }
+    } else if (ev.eventType === "closed") {
+      closeEvents.push({ issueId: ev.issueId, at, actor: ev.actor });
     }
   }
   const hasEvents = closeEvents.length > 0 || firstInProgress.size > 0;
 
-  // Closes: from the log when present, else synthesized from bead.closed_at.
+  // Closes: from the events when present, else synthesized from bead.closed_at.
   type Close = { bead: Bead; at: number; origin: Origin };
   const closes: Close[] = [];
   if (closeEvents.length > 0) {

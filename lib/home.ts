@@ -1,10 +1,9 @@
 import "server-only";
 import { getConfig } from "./config";
-import { getProject } from "./workspace";
 import { listProjects } from "./dolt";
 import type { Project } from "./projects";
 import { getStore } from "./store";
-import { buildActivity, readInteractions, type ActivityItem } from "./interactions";
+import { buildActivity, readEvents, type ActivityItem } from "./events";
 
 /**
  * One snapshot for the home dashboard: every discovered project, the deferred
@@ -70,8 +69,7 @@ async function readProject(
   try {
     const store = await getStore(project.id);
     const beads = await store.list();
-    const workspace = getProject(project.id);
-    const events = workspace ? readInteractions(workspace.path) : [];
+    const events = await readEvents(project.id);
 
     const due: DueItem[] = [];
     for (const bead of beads) {

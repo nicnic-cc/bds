@@ -1,7 +1,7 @@
 import { getStore } from "@/lib/store";
-import { getConfig, getProject } from "@/lib/config";
+import { getConfig } from "@/lib/config";
 import { ok, fail } from "@/lib/api";
-import { readInteractions } from "@/lib/interactions";
+import { readEvents } from "@/lib/events";
 import { computeInsights } from "@/lib/insights";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +17,7 @@ export async function GET(req: Request, { params }: Ctx) {
     const store = await getStore(projectId);
     const cfg = getConfig();
     const beads = await store.list();
-    const project = getProject(projectId);
-    const repoPath = project && "path" in project ? project.path : null;
-    const events = repoPath ? readInteractions(repoPath) : [];
+    const events = await readEvents(projectId);
 
     const data = computeInsights(beads, events, cfg.humanAllowlist, days, Date.now());
     return ok(data);
