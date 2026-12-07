@@ -14,7 +14,6 @@ Checked on a real iPhone. Simulators and desktop Chromium do not reproduce any o
 - iOS paints the strip behind the clock with the `body` background colour. Manifest `background_color` and the `theme-color` meta do not change it.
   The standalone rule in `app/globals.css` sets `body` to `--surface`, the mobile header colour. Any other colour shows as a cutoff above the header.
   The shell has its own `bg-background`, so the body colour is only visible in that strip.
-  *(Unverified on bds until the phone test passes.)*
 - To read a phone screenshot, measure the colour bands. A different colour below the page means a short web view.
   A different colour above the header means the status bar fill.
 
