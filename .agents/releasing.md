@@ -7,16 +7,18 @@ How to cut a release today, and the decisions behind it.
 On `main`, after its checks pass:
 
 ```shell
-git tag vX.Y.Z-bds.N
-git push <public-mirror> vX.Y.Z-bds.N
-gh release create vX.Y.Z-bds.N --generate-notes
+git tag vX.Y.Z
+git push <public-mirror> vX.Y.Z
+gh release create vX.Y.Z --generate-notes
 ```
 
 The public mirror is the GitHub fork. Both commands need an account that can write to it.
 
-The `bds-release-on-tag` epic will build and publish the image in CI. Until it lands, build the image from the tag by hand.
+Pushing the tag does not build anything. When the release is published, `.github/workflows/release.yml` on the mirror builds the image from the tagged commit and publishes `ghcr.io/nicnic-cc/bds:X.Y.Z` and `:latest`.
 
 ## Decisions
 
-- Tags carry the `-bds.N` suffix, so they never collide with the source project's version numbers.
+- Tags are plain `vX.Y.Z`.
 - A release is built from a tag, never from `main`.
+- The image is published when a release is published, not on a tag push.
+- The image tags are the version without the `v`, plus `latest`.
