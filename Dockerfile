@@ -29,6 +29,11 @@ ARG BUILD_SHA=""
 # keep the default output.
 ENV NEXT_STANDALONE=1
 
+# The CLI prints a telemetry notice and sends anonymous usage data. This image
+# should make no outbound call it does not need, and the notice pollutes the
+# build log.
+ENV NEXT_TELEMETRY_DISABLED=1
+
 RUN npm run build
 
 # ── Runner: minimal image with standalone output + bd ───────────────────────
