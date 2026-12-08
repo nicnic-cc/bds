@@ -135,8 +135,25 @@ async function runBdJson<T = unknown>(
   args: string[],
   opts: { repoPath: string; actor?: string },
 ): Promise<T> {
-  const out = await runBdRaw([...args, "--json"], opts);
+  // A "--" terminator makes every later token positional, so --json has to go
+  // before it or bd would treat it as a value.
+  const terminator = args.indexOf("--");
+  const withJson =
+    terminator === -1
+      ? [...args, "--json"]
+      : [...args.slice(0, terminator), "--json", ...args.slice(terminator)];
+  const out = await runBdRaw(withJson, opts);
   return unwrapEnvelope(JSON.parse(out)) as T;
+}
+
+/**
+ * User-supplied positional values go after a "--" terminator. bd parses a
+ * leading "-" as a flag: a title of "-x" fails the call, "--help" prints help
+ * and succeeds, and a comment of "--help" is silently lost. Flags must come
+ * before the terminator.
+ */
+function positionals(flags: string[], ...values: string[]): string[] {
+  return [...flags, "--", ...values];
 }
 
 /** Parse `bd export --json` JSONL output into validated beads. */
@@ -226,7 +243,7 @@ export function createBdStore(repoPath: string): BeadsStore {
   async function show(id: string): Promise<Bead> {
     // bd 1.0.5 `show <id> --json` returns its envelope `data` as an ARRAY even
     // for a single id, while beadSchema expects one object. Unwrap before parse.
-    const data = await runBdJson(["show", id], ro);
+    const data = await runBdJson(positionals(["show"], id), ro);
     const rec = Array.isArray(data) ? data[0] : data;
     if (!rec) throw new BdError(`bead ${id} not found`, "not_found");
     const parsed = beadSchema.safeParse(rec);
@@ -270,8 +287,11 @@ export function createBdStore(repoPath: string): BeadsStore {
 
     create(input: CreateInput, actor: string) {
       return serializeWrite(repoPath, async () => {
+        // --title rather than the positional title: a title starting with "-"
+        // must reach bd as data, never as a flag.
         const args = [
           "create",
+          "--title",
           input.title,
           "-t",
           input.issue_type,
@@ -285,7 +305,7 @@ export function createBdStore(repoPath: string): BeadsStore {
         const created = await runBdJson<{ id: string }>(args, rw(actor));
         const id = created.id;
         if (input.backlog) {
-          await runBdRaw(["update", id, "-s", "deferred"], rw(actor));
+          await runBdRaw(positionals(["update", "-s", "deferred"], id), rw(actor));
         }
         notifyWrite(repoPath);
         return show(id);
@@ -294,32 +314,32 @@ export function createBdStore(repoPath: string): BeadsStore {
 
     update(id, patch: UpdateInput, actor: string) {
       return serializeWrite(repoPath, async () => {
-        const args = ["update", id];
-        if (patch.title !== undefined) args.push("--title", patch.title);
-        if (patch.description !== undefined) args.push("--description", patch.description);
-        if (patch.status !== undefined) args.push("-s", patch.status);
-        if (patch.priority !== undefined) args.push("--priority", String(patch.priority));
-        if (patch.issue_type !== undefined) args.push("-t", patch.issue_type);
-        if (patch.assignee !== undefined) args.push("--assignee", patch.assignee);
+        const flags: string[] = [];
+        if (patch.title !== undefined) flags.push("--title", patch.title);
+        if (patch.description !== undefined) flags.push("--description", patch.description);
+        if (patch.status !== undefined) flags.push("-s", patch.status);
+        if (patch.priority !== undefined) flags.push("--priority", String(patch.priority));
+        if (patch.issue_type !== undefined) flags.push("-t", patch.issue_type);
+        if (patch.assignee !== undefined) flags.push("--assignee", patch.assignee);
         // `!== undefined` rather than a truthiness check: `""` is the detach
         // signal, so `if (patch.parent)` would make detaching inexpressible.
-        if (patch.parent !== undefined) args.push("--parent", patch.parent);
+        if (patch.parent !== undefined) flags.push("--parent", patch.parent);
         // Labels are replace-all. `bd update --set-labels ""` is silently
         // dropped (verified against bd 1.1.0) — an empty value never clears —
         // so the "remove every label" case has to go through --remove-label
         // with the bead's current labels instead.
         if (patch.labels !== undefined) {
           if (patch.labels.length) {
-            args.push("--set-labels", patch.labels.join(","));
+            flags.push("--set-labels", patch.labels.join(","));
           } else {
             const current = (await show(id)).labels ?? [];
-            if (current.length) args.push("--remove-label", current.join(","));
+            if (current.length) flags.push("--remove-label", current.join(","));
           }
         }
         // `bd update <id>` with no field flags is a no-op error; skip the call
         // when clearing labels on a bead that had none.
-        if (args.length > 2) {
-          await runBdRaw(args, rw(actor));
+        if (flags.length) {
+          await runBdRaw(positionals(["update", ...flags], id), rw(actor));
           notifyWrite(repoPath);
         }
         return show(id);
@@ -329,15 +349,15 @@ export function createBdStore(repoPath: string): BeadsStore {
     setStatus(id, status, actor, reason) {
       return serializeWrite(repoPath, async () => {
         if (status === "closed") {
-          const args = ["close", id];
+          const flags = ["close"];
           // Only `bd close --reason` persists a close reason, and re-closing an
           // already-closed bead won't overwrite it — so this is the one chance
           // to record why. Args go through execFile, so prose is safe verbatim.
           const trimmed = reason?.trim();
-          if (trimmed) args.push("--reason", trimmed);
-          await runBdRaw(args, rw(actor));
+          if (trimmed) flags.push("--reason", trimmed);
+          await runBdRaw(positionals(flags, id), rw(actor));
         } else {
-          await runBdRaw(["update", id, "-s", status], rw(actor));
+          await runBdRaw(positionals(["update", "-s", status], id), rw(actor));
         }
         notifyWrite(repoPath);
         return show(id);
@@ -346,14 +366,14 @@ export function createBdStore(repoPath: string): BeadsStore {
 
     remove(id, actor) {
       return serializeWrite(repoPath, async () => {
-        await runBdRaw(["delete", id, "--force"], rw(actor));
+        await runBdRaw(positionals(["delete", "--force"], id), rw(actor));
         notifyWrite(repoPath);
       });
     },
 
     addComment(id, text, actor) {
       return serializeWrite(repoPath, async () => {
-        await runBdRaw(["comment", id, text], rw(actor));
+        await runBdRaw(positionals(["comment"], id, text), rw(actor));
         notifyWrite(repoPath);
         return show(id);
       });
@@ -361,7 +381,7 @@ export function createBdStore(repoPath: string): BeadsStore {
 
     addDep(id, dependsOnId, type: DepType, actor) {
       return serializeWrite(repoPath, async () => {
-        await runBdRaw(["dep", "add", id, dependsOnId, "-t", type], rw(actor));
+        await runBdRaw(positionals(["dep", "add", "-t", type], id, dependsOnId), rw(actor));
         notifyWrite(repoPath);
         return show(id);
       });
@@ -369,7 +389,7 @@ export function createBdStore(repoPath: string): BeadsStore {
 
     removeDep(id, dependsOnId, actor) {
       return serializeWrite(repoPath, async () => {
-        await runBdRaw(["dep", "remove", id, dependsOnId], rw(actor));
+        await runBdRaw(positionals(["dep", "remove"], id, dependsOnId), rw(actor));
         notifyWrite(repoPath);
         return show(id);
       });
@@ -388,7 +408,7 @@ export function createBdStore(repoPath: string): BeadsStore {
 
     removeLabel(id, label, actor) {
       return serializeWrite(repoPath, async () => {
-        await runBdRaw(["update", id, "--remove-label", label], rw(actor));
+        await runBdRaw(positionals(["update", "--remove-label", label], id), rw(actor));
         notifyWrite(repoPath);
         return show(id);
       });
@@ -397,8 +417,8 @@ export function createBdStore(repoPath: string): BeadsStore {
     archive(id, actor) {
       return serializeWrite(repoPath, async () => {
         const { archiveLabel } = getConfig();
-        await runBdRaw(["close", id], rw(actor));
-        await runBdRaw(["label", "add", id, archiveLabel], rw(actor));
+        await runBdRaw(positionals(["close"], id), rw(actor));
+        await runBdRaw(positionals(["label", "add"], id, archiveLabel), rw(actor));
         notifyWrite(repoPath);
         return show(id);
       });
