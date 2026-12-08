@@ -62,7 +62,7 @@ try {
   assert.equal(await page.evaluate(() => window.__notifications.length), 0, "initial data does not emit historical escalation notifications");
 
   activity = [
-    activityItem("blocked-1", "marked Blocked: waiting on review", "2026-09-06T12:00:02Z"),
+    activityItem("blocked-1", "Blocked", "2026-09-06T12:00:02Z"),
     activityItem("finish-1", "closed", "2026-09-06T12:00:01Z"),
   ];
   await page.clock.fastForward(21000);

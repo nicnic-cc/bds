@@ -131,9 +131,9 @@ function fire(title: string, body: string, projectId: string, beadId: string) {
  * Settings changes apply without shared state.
  */
 export function useNotificationWatcher(projectId: string) {
-  const { data } = useActivity(projectId);
+  const activity = useActivity(projectId);
   const { beads, loading, error } = useApp();
-  const items = data?.items;
+  const items = activity.data?.items;
 
   const lastSeenRef = React.useRef<string | null>(null);
   const seenHumanRef = React.useRef<Set<string> | null>(null);
@@ -157,7 +157,7 @@ export function useNotificationWatcher(projectId: string) {
       if (it.origin !== "agent") continue;
       if (prefs.finished && it.action === "closed") {
         fire(`🤖 ${it.actor} finished ${it.issueId}`, it.title, projectId, it.issueId);
-      } else if (prefs.blocked && it.action.startsWith("marked Blocked")) {
+      } else if (prefs.blocked && it.action === "Blocked") {
         fire(`⛔ ${it.issueId} is blocked`, it.title, projectId, it.issueId);
       }
     }
@@ -167,7 +167,9 @@ export function useNotificationWatcher(projectId: string) {
   React.useEffect(() => {
     // `beads` is an empty fallback while the query is loading. Waiting avoids
     // treating every existing human-labelled bead as a newly raised escalation.
-    if (loading || error) return;
+    // A change invalidates both queries, so wait for the activity refetch too:
+    // its label event is what tells us whether a human caused the escalation.
+    if (loading || error || activity.isFetching) return;
     const current = new Set(beads.filter(needsHuman).map((b) => b.id));
     if (seenHumanRef.current === null) {
       seenHumanRef.current = current;
@@ -178,10 +180,17 @@ export function useNotificationWatcher(projectId: string) {
 
     const prefs = loadPrefs();
     if (!prefs.enabled || !prefs.escalation) return;
-    for (const b of beads.filter(needsHuman)) {
-      if (!prevSeen.has(b.id)) {
-        fire(`🙋 Needs you: ${b.id}`, b.title, projectId, b.id);
-      }
+    // The drawer labels with the configured human actor. Skip a new escalation
+    // whose latest label change came from a human, so the operator's own
+    // action does not notify them.
+    const labelOrigin = new Map<string, string>();
+    for (const it of items ?? []) {
+      if (labelOrigin.has(it.issueId)) continue;
+      if (it.action.includes("label")) labelOrigin.set(it.issueId, it.origin);
     }
-  }, [beads, error, loading, projectId]);
+    for (const b of beads.filter(needsHuman)) {
+      if (prevSeen.has(b.id) || labelOrigin.get(b.id) === "human") continue;
+      fire(`🙋 Needs you: ${b.id}`, b.title, projectId, b.id);
+    }
+  }, [activity.isFetching, beads, error, items, loading, projectId]);
 }
