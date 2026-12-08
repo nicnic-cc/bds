@@ -26,7 +26,7 @@ import { useOrder, useSetOrder } from "@/hooks/use-order";
 import { useSetStatus } from "@/hooks/use-beads";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { matchesFilters, labelOptionsFrom, assigneeOptionsFrom } from "@/lib/filters";
-import { BOARD_COLUMNS, COLUMN_ORDER, colOf } from "@/lib/board-columns";
+import { BOARD_COLUMNS, COLUMN_ORDER, colOf, mergeVisibleOrder } from "@/lib/board-columns";
 import { beadOrigin, originTitle } from "@/lib/attribution";
 import {
   catColor,
@@ -147,11 +147,13 @@ export function ListView() {
 
     if (overCol === activeCol) {
       // Reorder within a column → write that column's shared order (Board sees it too).
+      // Merge into the saved order so beads hidden by filters keep their ranks.
       const ids = rows.filter((b) => colById.get(b.id) === activeCol).map((b) => b.id);
       const oldI = ids.indexOf(activeId);
       const newI = ids.indexOf(overId);
       if (oldI === -1 || newI === -1 || oldI === newI) return;
-      setOrder.mutate({ columnId: activeCol, ids: arrayMove(ids, oldI, newI) });
+      const merged = mergeVisibleOrder(orders[activeCol] ?? [], arrayMove(ids, oldI, newI));
+      setOrder.mutate({ columnId: activeCol, ids: merged });
     } else {
       // Across columns → status change (cross-column = status, like the Board).
       const target = BOARD_COLUMNS.find((c) => c.id === overCol);

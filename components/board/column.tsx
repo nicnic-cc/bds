@@ -1,10 +1,20 @@
 "use client";
 import * as React from "react";
 import { useDroppable } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext } from "@dnd-kit/sortable";
 import type { Bead } from "@/lib/schema";
 import { BeadCard } from "./bead-card";
 import { cn } from "@/lib/utils";
+
+/** The brand line that shows where a dragged card will land. */
+function InsertionLine({ className }: { className: string }) {
+  return (
+    <div
+      aria-hidden
+      className={cn("pointer-events-none absolute inset-x-2 h-[2px] rounded bg-[var(--brand)]", className)}
+    />
+  );
+}
 
 export interface ColumnDef {
   id: string;
@@ -19,20 +29,21 @@ export function Column({
   cards,
   childCounts,
   control,
-  manualSort = true,
   dropTarget = false,
+  insertionSlot = null,
 }: {
   col: ColumnDef;
   cards: Bead[];
   /** id -> number of parent-child children, computed once by the board. */
   childCounts?: Map<string, number>;
   control?: React.ReactNode;
-  manualSort?: boolean;
   /**
    * True while dropping the dragged card here would move it into this column. The
    * board decides, so hovering one of this column's cards counts, not just empty space.
    */
   dropTarget?: boolean;
+  /** Where a within-column drag would insert, in card positions (0..cards.length). */
+  insertionSlot?: number | null;
 }) {
   const { setNodeRef } = useDroppable({ id: col.id, disabled: !col.droppable });
 
@@ -60,13 +71,24 @@ export function Column({
       >
         <div
           ref={setNodeRef}
+          data-column-id={col.id}
           className="bd-scroll flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto overflow-x-hidden p-[4px_4px_14px] pb-[calc(14px+env(safe-area-inset-bottom))]"
         >
-          <SortableContext items={cards.map((b) => b.id)} strategy={manualSort ? verticalListSortingStrategy : () => null}>
-            {cards.map((b) => (
-              <BeadCard key={b.id} bead={b} childCount={childCounts?.get(b.id) ?? 0} />
+          {/* No sortable transform during a drag: cards must not shift under the
+              pointer, or the insertion line and the card rects it is measured
+              from disagree. The line is the preview instead. */}
+          <SortableContext items={cards.map((b) => b.id)} strategy={() => null}>
+            {cards.map((b, index) => (
+              <div key={b.id} className="relative">
+                {insertionSlot === index && <InsertionLine className="-top-[6px]" />}
+                <BeadCard bead={b} childCount={childCounts?.get(b.id) ?? 0} />
+                {insertionSlot === cards.length && index === cards.length - 1 && (
+                  <InsertionLine className="top-full mt-[4px]" />
+                )}
+              </div>
             ))}
           </SortableContext>
+          {cards.length === 0 && insertionSlot === 0 && <InsertionLine className="top-0" />}
           {cards.length === 0 && (
             <div className="rounded-[11px] border-[1.5px] border-dashed border-border p-[22px_12px] text-center text-[12px] text-[var(--text-3)]">
               No beads

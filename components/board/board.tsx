@@ -11,6 +11,7 @@ import {
   DragOverlay,
   type CollisionDetection,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -30,6 +31,8 @@ import { matchesFilters, labelOptionsFrom, assigneeOptionsFrom } from "@/lib/fil
 import {
   BOARD_COLUMNS as COLUMNS,
   sortBoardCards,
+  mergeVisibleOrder,
+  insertIntoColumnOrder,
   type BoardSortMode,
 } from "@/lib/board-columns";
 import { BeadCardOverlay } from "./bead-card";
@@ -59,6 +62,23 @@ const pointerFirstCollision: CollisionDetection = (args) => {
   const underPointer = pointerWithin(args);
   return underPointer.length > 0 ? underPointer : closestCorners(args);
 };
+
+/**
+ * The insertion slot for a dragged card's centre in a column: the first card
+ * whose midpoint is below it, or the end. Using the centre means any point over
+ * a card's upper half inserts before it, which is far easier to hit than a
+ * 10px gap and matches the line the column draws.
+ */
+function slotAtPointer(columnId: string, centerY: number): number {
+  const cards = document.querySelectorAll<HTMLElement>(
+    `[data-column-id="${columnId}"] [data-keyboard-bead-id]`,
+  );
+  for (let index = 0; index < cards.length; index++) {
+    const rect = cards[index].getBoundingClientRect();
+    if (centerY < rect.top + rect.height / 2) return index;
+  }
+  return cards.length;
+}
 
 export function Board() {
   const { beads, index, humanAllowlist, openCreate, loading, projectId, readOnly, meta } = useApp();
@@ -112,6 +132,7 @@ export function Board() {
   // clipped by) its own column's list.
   const [draggingId, setDraggingId] = React.useState<string | null>(null);
   const [overColumnId, setOverColumnId] = React.useState<string | null>(null);
+  const [insertion, setInsertion] = React.useState<{ columnId: string; slot: number } | null>(null);
 
   const matchFilters = React.useCallback(
     (b: Bead) => {
@@ -148,10 +169,13 @@ export function Board() {
   // Blocked column has zero cards, so nothing is ever dropped into or out of it.
   const shownColumns = React.useMemo(
     () =>
-      columns.filter(
-        ({ col, cards }) =>
-          col.id !== "blocked" || cards.length > 0 || boardPrefs.blockedColumn === "always",
-      ),
+      columns.filter(({ col, cards }) => {
+        // Keep the board narrow: a column that is only ever a status target
+        // (Blocked, Pinned) appears once a card actually lives there.
+        if (col.id === "blocked") return cards.length > 0 || boardPrefs.blockedColumn === "always";
+        if (col.id === "pinned") return cards.length > 0;
+        return true;
+      }),
     [columns, boardPrefs.blockedColumn],
   );
 
@@ -162,7 +186,8 @@ export function Board() {
     return m;
   }, [columns]);
 
-  // `over` is a column id (pointer over empty column space) or a bead id (over a card).
+  // `over` is a column id (empty column space) or a bead id; gaps are positions,
+  // not targets, so a column resolves from the card's own column.
   function columnUnder(overId: string | null): string | undefined {
     if (!overId) return undefined;
     return COLUMNS.some((c) => c.id === overId) ? overId : colOfBead.get(overId);
@@ -171,6 +196,7 @@ export function Board() {
   function endDrag() {
     setDraggingId(null);
     setOverColumnId(null);
+    setInsertion(null);
   }
 
   function onDragStart(e: DragStartEvent) {
@@ -179,6 +205,39 @@ export function Board() {
 
   function onDragOver(e: DragOverEvent) {
     setOverColumnId(columnUnder(e.over?.id ? String(e.over.id) : null) ?? null);
+  }
+
+  function onDragMove(e: DragMoveEvent) {
+    if (boardPrefs.sortMode !== "manual") {
+      setInsertion(null);
+      return;
+    }
+    const activeId = String(e.active.id);
+    const activeCol = colOfBead.get(activeId);
+    const rect = e.active.rect.current.translated;
+    if (!activeCol || !rect) {
+      setInsertion(null);
+      return;
+    }
+    const overCol = columnUnder(e.over?.id ? String(e.over.id) : null);
+    if (!overCol) {
+      setInsertion(null);
+      return;
+    }
+    // A cross-column drop needs a droppable status column; Blocked takes none.
+    if (overCol !== activeCol) {
+      const target = COLUMNS.find((c) => c.id === overCol);
+      if (!target?.droppable || !target.status) {
+        setInsertion(null);
+        return;
+      }
+    }
+    // The slot is the same in either column: where the card's centre sits among
+    // that column's visible cards.
+    setInsertion({
+      columnId: overCol,
+      slot: slotAtPointer(overCol, rect.top + rect.height / 2),
+    });
   }
 
   function onDragEnd(e: DragEndEvent) {
@@ -195,11 +254,29 @@ export function Board() {
     if (!overCol) return;
 
     if (overCol !== activeCol) {
-      // Cross-column → status change (existing behavior).
+      // Cross-column → status change, and in manual mode place the card at the
+      // slot the insertion line showed instead of letting priority decide.
       const target = COLUMNS.find((c) => c.id === overCol);
       if (!target || !target.droppable || !target.status) return;
       const bead = index.get(activeId);
       if (!bead || bead.status === target.status) return;
+      if (boardPrefs.sortMode === "manual") {
+        const rect = e.active.rect.current.translated;
+        const slot =
+          rect !== null
+            ? slotAtPointer(overCol, rect.top + rect.height / 2)
+            : insertion?.columnId === overCol
+              ? insertion.slot
+              : null;
+        if (slot !== null) {
+          const visibleTarget = (columns.find((c) => c.col.id === overCol)?.cards ?? [])
+            .map((b) => b.id);
+          setOrder.mutate({
+            columnId: overCol,
+            ids: insertIntoColumnOrder(orders[overCol] ?? [], visibleTarget, slot, activeId),
+          });
+        }
+      }
       setStatus.mutate({ id: activeId, status: target.status });
       return;
     }
@@ -209,9 +286,22 @@ export function Board() {
     // Within-column → reorder + persist the manual order.
     const ids = (columns.find((c) => c.col.id === activeCol)?.cards ?? []).map((b) => b.id);
     const oldIndex = ids.indexOf(activeId);
-    const newIndex = overRaw === activeCol ? ids.length - 1 : ids.indexOf(overRaw);
-    if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
-    setOrder.mutate({ columnId: activeCol, ids: arrayMove(ids, oldIndex, newIndex) });
+    const rect = e.active.rect.current.translated;
+    // The slot is a position in the list before the dragged card is removed, so
+    // moving down needs one step less as an arrayMove target.
+    const slot =
+      rect !== null
+        ? slotAtPointer(activeCol, rect.top + rect.height / 2)
+        : insertion?.columnId === activeCol
+          ? insertion.slot
+          : null;
+    if (slot === null) return;
+    const newIndex = slot > oldIndex ? slot - 1 : slot;
+    if (oldIndex === -1 || newIndex < 0 || oldIndex === newIndex) return;
+    // Keep hidden beads' saved ranks instead of replacing the column with the
+    // filtered set the user currently sees.
+    const merged = mergeVisibleOrder(orders[activeCol] ?? [], arrayMove(ids, oldIndex, newIndex));
+    setOrder.mutate({ columnId: activeCol, ids: merged });
   }
 
   const draggingBead = draggingId ? index.get(draggingId) : undefined;
@@ -312,6 +402,7 @@ export function Board() {
             collisionDetection={pointerFirstCollision}
             onDragStart={onDragStart}
             onDragOver={onDragOver}
+            onDragMove={onDragMove}
             onDragEnd={onDragEnd}
             onDragCancel={endDrag}
           >
@@ -322,8 +413,8 @@ export function Board() {
                   col={col}
                   cards={cards}
                   childCounts={childCounts}
-                  manualSort={boardPrefs.sortMode === "manual"}
                   dropTarget={dropColumn?.id === col.id}
+                  insertionSlot={insertion?.columnId === col.id ? insertion.slot : null}
                   control={
                     col.id === "done" ? (
                       <Select
