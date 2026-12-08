@@ -20,9 +20,15 @@ export type MarkdownTransform = (sel: Sel) => Sel;
 function wrapInline(marker: string): MarkdownTransform {
   return ({ value, start, end }) => {
     const selected = value.slice(start, end);
+    // A marker run longer than this marker belongs to another emphasis level
+    // (bold `**` around italic `*`), so unwrapping it would delete that level.
+    const exactRunOutside =
+      value[start - marker.length - 1] !== marker[0] &&
+      value[end + marker.length] !== marker[0];
 
     // Markers sit just outside the selection → unwrap them.
     if (
+      exactRunOutside &&
       value.slice(start - marker.length, start) === marker &&
       value.slice(end, end + marker.length) === marker
     ) {
@@ -37,7 +43,9 @@ function wrapInline(marker: string): MarkdownTransform {
     if (
       selected.length >= 2 * marker.length &&
       selected.startsWith(marker) &&
-      selected.endsWith(marker)
+      selected.endsWith(marker) &&
+      selected[marker.length] !== marker[0] &&
+      selected[selected.length - marker.length - 1] !== marker[0]
     ) {
       const inner = selected.slice(marker.length, selected.length - marker.length);
       return { value: value.slice(0, start) + inner + value.slice(end), start, end: start + inner.length };
@@ -63,7 +71,9 @@ function wrapInline(marker: string): MarkdownTransform {
  */
 function toggleLinePrefix(prefix: string): MarkdownTransform {
   return ({ value, start, end }) => {
-    const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+    // `lastIndexOf` clamps a negative fromIndex to 0, so an offset-0 cursor
+    // would land on line 1 when the text itself starts with a newline.
+    const lineStart = start <= 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
     let lineEnd = value.indexOf("\n", end);
     if (lineEnd === -1) lineEnd = value.length;
 
@@ -106,10 +116,13 @@ export const link: MarkdownTransform = ({ value, start, end }) => {
  */
 export const codeBlock: MarkdownTransform = ({ value, start, end }) => {
   const selected = value.slice(start, end);
-  const pad = start > 0 && value[start - 1] !== "\n" ? "\n" : "";
+  // A fence only closes on its own line, so prose on either side of a mid-line
+  // selection needs a newline before the fence or the fence is swallowed.
+  const padBefore = start > 0 && value[start - 1] !== "\n" ? "\n" : "";
+  const padAfter = end < value.length && value[end] !== "\n" ? "\n" : "";
   const open = "```\n";
-  const body = pad + open + selected + "\n```";
-  const cursor = start + pad.length + open.length;
+  const body = padBefore + open + selected + "\n```" + padAfter;
+  const cursor = start + padBefore.length + open.length;
   return {
     value: value.slice(0, start) + body + value.slice(end),
     start: cursor,
