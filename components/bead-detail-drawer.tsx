@@ -1175,12 +1175,29 @@ function LabelsField({
   const commitVisible = (next: string[]) =>
     !readOnly && onChange(isArchived ? [...next, archiveLabel] : next);
 
+  // A second add can land before the refetch re-renders this field, so merge
+  // against the last set this component committed (the cache may still be old).
+  const latest = React.useRef(visible);
+  React.useEffect(() => {
+    latest.current = visible;
+  }, [visible]);
+  const commit = (next: string[]) => {
+    latest.current = next;
+    commitVisible(next);
+  };
+
   const addValue = (raw: string) => {
     if (readOnly) return;
-    const v = raw.trim().replace(/,+$/, "").trim();
-    // Ignore empties, duplicates, and any attempt to hand-type the archive flag.
-    if (!v || v === archiveLabel || visible.includes(v)) return;
-    commitVisible([...visible, v]);
+    // A paste can carry every comma at once; never treat "dnd, m3" as one label.
+    const additions = raw.split(",").map((value) => value.trim()).filter(Boolean);
+    const next = [...latest.current];
+    for (const value of additions) {
+      // Ignore duplicates and any attempt to hand-type the archive flag.
+      if (value === archiveLabel || next.includes(value)) continue;
+      next.push(value);
+    }
+    if (next.length === latest.current.length) return;
+    commit(next);
   };
   const add = () => {
     addValue(draft);
@@ -1196,7 +1213,7 @@ function LabelsField({
             {l}
             <button
               type="button"
-              onClick={() => commitVisible(visible.filter((x) => x !== l))}
+              onClick={() => commit(visible.filter((x) => x !== l))}
               title={`Remove label “${l}”`}
               aria-label={`Remove label ${l}`}
               className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center text-[var(--text-3)] hover:text-[var(--danger,#ef4444)]"
@@ -1244,7 +1261,7 @@ function LabelsField({
               setDraft("");
             } else if (event.key === "Backspace" && !draft && visible.length) {
               // Backspace on an empty input removes the last chip, as in most tag inputs.
-              commitVisible(visible.slice(0, -1));
+              commit(visible.slice(0, -1));
             }
           }}
           onBlur={add}

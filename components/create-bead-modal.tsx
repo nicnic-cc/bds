@@ -117,6 +117,8 @@ function CreateForm({
   const create = useCreateBead();
   const qc = useQueryClient();
   const actor = meta?.humanActor ?? "you";
+  // State, not a tag: a new bead that starts archived would vanish from every view.
+  const archiveLabel = meta?.archiveLabel ?? "archived";
 
   const [form, setForm] = React.useState<FormState>({
     type: presetType ?? "task",
@@ -211,7 +213,10 @@ function CreateForm({
         priority: form.priority,
         description: form.description,
         assignee: form.assignee,
-        labels: form.labels.split(",").map((s) => s.trim()).filter(Boolean),
+        labels: form.labels
+          .split(",")
+          .map((s) => s.trim())
+          .filter((label) => label && label !== archiveLabel),
         parent: form.parent,
         backlog: form.backlog,
       },

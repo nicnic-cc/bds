@@ -106,14 +106,30 @@ export function useCreateBead() {
 export function useUpdateBead() {
   const { projectId } = useApp();
   const qc = useQueryClient();
-  return useMutation(
-    mutationToast<{ id: string; patch: UpdateInput }, Bead>(
-      ({ id, patch }) => api.update(projectId, id, patch),
-      () => "Updated · bd update",
-      qc,
-      beadsKey(projectId),
-    ),
-  );
+  const KEY = beadsKey(projectId);
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: UpdateInput }) =>
+      api.update(projectId, id, patch),
+    // Patch the cache before the refetch lands. Labels are replace-all, so a
+    // second edit that read the old render would send a set missing the first.
+    onMutate: async ({ id, patch }) => {
+      await qc.cancelQueries({ queryKey: KEY });
+      const prev = qc.getQueryData<BeadsResponse>(KEY);
+      // `parent` is not a Bead field (it lives on the dependency edge); the
+      // optimistic copy only needs the fields the bead carries directly.
+      const optimistic: Partial<Bead> = { ...patch };
+      qc.setQueryData<BeadsResponse>(KEY, (p) => patchCache(p, id, optimistic));
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(KEY, ctx.prev);
+      toastError(err);
+    },
+    onSuccess: () => {
+      toast.success("Updated · bd update");
+      qc.invalidateQueries({ queryKey: KEY });
+    },
+  });
 }
 
 export function useDeleteBead() {
