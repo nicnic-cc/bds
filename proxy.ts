@@ -32,7 +32,10 @@ function refuse(
   verdict: Extract<GuardVerdict, { ok: false }>,
   status = 403,
 ) {
-  const key = `${verdict.code}:${verdict.error}`;
+  // Key on the verdict code, never the message: the message embeds the
+  // attacker-chosen Host or Origin, so a per-message key grows the Set and the
+  // log without bound. One warning per refusal kind keeps both bounded.
+  const key = verdict.code;
   if (!reported.has(key)) {
     reported.add(key);
     console.warn(
