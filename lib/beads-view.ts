@@ -52,29 +52,124 @@ export function gateBlocks(gateId: string, beads: Bead[]): Bead[] {
 /**
  * GFM task-list ("- [ ]" / "- [x]") helpers. Checklists live in the bead
  * description text itself (zero new schema), so toggling rewrites the markdown.
+ *
+ * A line scanner mirrors what react-markdown + remark-gfm renders: fenced code
+ * hides its lines, blockquotes still expose task items, ordered markers may use
+ * `.` or `)`, and list indentation only counts up to the enclosing container.
+ * A plain regex cannot see fences or blockquote prefixes, so it counted lines
+ * the renderer never showed and clicked the wrong task.
  */
-const TASK_RE = /^(\s*(?:[-*+]|\d+\.)\s+)\[([ xX])\]/gm;
+const BLOCKQUOTE_RE = /^ {0,3}> ?/;
+const FENCE_RE = /^(`{3,}|~{3,})(.*)$/;
+const LIST_MARKER_RE = /^([-*+]|\d{1,9}[.)])([ \t]+)/;
+const TASK_MARK_RE = /^\[([ xX])\](?=[ \t])/;
+
+type TaskLine = { line: number; markAt: number; done: boolean };
+
+/** Visual columns for leading whitespace, with tab stops at multiples of 4. */
+function indentWidth(whitespace: string): number {
+  let width = 0;
+  for (const ch of whitespace) {
+    width = ch === "\t" ? width + 4 - (width % 4) : width + 1;
+  }
+  return width;
+}
+
+/** Drop every blockquote marker so the block inside is parsed on its own. */
+function stripBlockquotes(line: string): string {
+  let rest = line;
+  for (;;) {
+    const marker = BLOCKQUOTE_RE.exec(rest);
+    if (!marker) return rest;
+    rest = rest.slice(marker[0].length);
+  }
+}
+
+function closesFence(content: string, fence: { char: string; length: number }): boolean {
+  const marker = /^(`{3,}|~{3,})[ \t]*$/.exec(content);
+  return (
+    marker !== null &&
+    marker[1][0] === fence.char &&
+    marker[1].length >= fence.length
+  );
+}
+
+function scanTaskLines(text: string): TaskLine[] {
+  const lines = text.split("\n");
+  const tasks: TaskLine[] = [];
+  // Content columns of the list items still open, outermost first.
+  const containers: number[] = [];
+  let fence: { char: string; length: number } | null = null;
+
+  for (let line = 0; line < lines.length; line++) {
+    const raw = lines[line];
+    const unquoted = stripBlockquotes(raw);
+    const quoteOffset = raw.length - unquoted.length;
+    const body = unquoted.endsWith("\r") ? unquoted.slice(0, -1) : unquoted;
+    const lead = /^[ \t]*/.exec(body)?.[0] ?? "";
+    const indent = indentWidth(lead);
+    const content = body.slice(lead.length);
+
+    if (fence) {
+      if (closesFence(content, fence)) fence = null;
+      continue;
+    }
+
+    // A blank line does not close a list item; a later indented block can still
+    // belong to it, so keep the containers until a non-blank line proves otherwise.
+    if (content === "") continue;
+
+    while (containers.length > 0 && indent < containers[containers.length - 1]) {
+      containers.pop();
+    }
+    const container = containers.length > 0 ? containers[containers.length - 1] : 0;
+
+    const opener = FENCE_RE.exec(content);
+    if (
+      opener &&
+      indent <= container + 3 &&
+      // A backtick fence may not carry a backtick in its info string.
+      !(opener[1][0] === "`" && opener[2].includes("`"))
+    ) {
+      fence = { char: opener[1][0], length: opener[1].length };
+      continue;
+    }
+
+    const marker = LIST_MARKER_RE.exec(content);
+    if (!marker || indent > container + 3) continue;
+
+    // 1-4 spaces after the marker set the item's content column; more are body.
+    const spacing = indentWidth(marker[2]);
+    containers.push(indent + marker[1].length + (spacing > 4 ? 1 : spacing));
+
+    const task = TASK_MARK_RE.exec(content.slice(marker[0].length));
+    if (!task) continue;
+    tasks.push({
+      line,
+      markAt: quoteOffset + lead.length + marker[0].length + 1,
+      done: task[1].toLowerCase() === "x",
+    });
+  }
+
+  return tasks;
+}
 
 export function checklistProgress(text?: string | null): { done: number; total: number } {
   if (!text) return { done: 0, total: 0 };
-  const re = new RegExp(TASK_RE);
-  let done = 0;
-  let total = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    total++;
-    if (m[2].toLowerCase() === "x") done++;
-  }
-  return { done, total };
+  const tasks = scanTaskLines(text);
+  return { done: tasks.filter((task) => task.done).length, total: tasks.length };
 }
 
-/** Flip the Nth task checkbox (0-based, document order) and return the new text. */
+/** Flip the Nth task checkbox (0-based, render order) and return the new text. */
 export function toggleTask(text: string, index: number): string {
-  let i = 0;
-  return text.replace(TASK_RE, (full, prefix: string, mark: string) => {
-    if (i++ !== index) return full;
-    return `${prefix}[${mark.toLowerCase() === "x" ? " " : "x"}]`;
-  });
+  const target = scanTaskLines(text)[index];
+  if (!target) return text;
+  const lines = text.split("\n");
+  const line = lines[target.line];
+  const flipped = line[target.markAt].toLowerCase() === "x" ? " " : "x";
+  lines[target.line] =
+    line.slice(0, target.markAt) + flipped + line.slice(target.markAt + 1);
+  return lines.join("\n");
 }
 
 /**
