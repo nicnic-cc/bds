@@ -12,6 +12,9 @@ export function reviewLinks(bead: Bead): string[] {
       while (link.endsWith(close) && link.split(close).length > link.split(open).length) link = link.slice(0, -1);
     }
     link = link.replace(/[.,;!?]+$/, "");
+    // A URL written inside `code` or **bold** keeps the closing delimiter in the
+    // raw text (the match starts at the scheme, so only the tail remains).
+    link = link.replace(/[`*]+$/, "");
     if (link.startsWith("attachment://")) {
       const parts = link.slice("attachment://".length).split("/");
       if (parts.length >= 2 && parts.every(p => p && p !== "." && p !== "..")) links.add(link);
