@@ -32,7 +32,14 @@ export function isHumanGate(b: Bead): boolean {
  * (bead 8qc / gh-6). Resolving = closing the gate, which unblocks its dependents.
  */
 export function readyHumanGate(b: Bead, index: Map<string, Bead>): boolean {
-  return isHumanGate(b) && b.status !== "closed" && !isBlocked(b, index);
+  // Deferred gates wait in the backlog, matching needsHuman(); a deferred
+  // status is not "blocked", so isBlocked() alone let them stay in Needs You.
+  return (
+    isHumanGate(b) &&
+    b.status !== "closed" &&
+    b.status !== "deferred" &&
+    !isBlocked(b, index)
+  );
 }
 
 /** Beads that this gate blocks (they depend on it via a blocking dep). */
