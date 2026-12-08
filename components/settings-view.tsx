@@ -21,12 +21,15 @@ const inputClass =
 
 export function SettingsView() {
   const { projectId } = useApp();
-  const { data } = useQuery({
+  const { data, isError, error, refetch } = useQuery({
     queryKey: ["doctor", projectId],
     queryFn: () => api.doctor(projectId),
   });
+  // Remount the form whenever any saved field changes, not only the actor.
+  // Otherwise a focus refetch (or a value the server clamps, like a blank
+  // archive label saved as "archived") leaves stale state that Save posts back.
   const key = data?.config
-    ? `${data.repoPath}|${data.config.humanActor}|${data.config.humanAllowlist.join(",")}`
+    ? JSON.stringify({ repoPath: data.repoPath, config: data.config })
     : "loading";
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -38,6 +41,19 @@ export function SettingsView() {
         <div className="mx-auto mb-[18px] flex max-w-[620px] flex-col gap-[18px]"><ViewerModeSetting /><DefaultViewSetting /><SessionCard /></div>
         {data ? (
           <SettingsForm key={key} data={data} />
+        ) : isError ? (
+          <div className="mx-auto flex max-w-[620px] flex-col items-start gap-[10px] rounded-[13px] border border-destructive/40 bg-destructive/5 p-[18px_20px]">
+            <div className="text-[13px] font-medium text-destructive">Couldn’t load settings</div>
+            <div className="text-[12px] text-[var(--text-3)]">
+              {(error as Error)?.message || "The doctor request failed."}
+            </div>
+            <button
+              onClick={() => void refetch()}
+              className="flex h-[34px] items-center rounded-[9px] border border-border bg-[var(--surface-2)] px-[13px] text-[12.5px] hover:bg-[var(--surface-3)]"
+            >
+              Retry
+            </button>
+          </div>
         ) : (
           <div className="text-[13px] text-[var(--text-3)]">Loading…</div>
         )}
