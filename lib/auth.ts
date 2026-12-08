@@ -207,6 +207,13 @@ export function safeNext(raw: string | null | undefined): string {
   if (typeof raw !== "string" || raw.length === 0) return "/";
   if (!raw.startsWith("/") || raw.startsWith("//")) return "/";
   if (raw.includes("\\")) return "/";
+  // The URL parser strips tab, CR and LF, so "/\n/evil.com" resolves to
+  // "//evil.com". Reject any control character before the browser sees it.
+  if (/[\u0000-\u001f\u007f]/.test(raw)) return "/";
+  // Belt and braces: resolve the same way a caller will. A sentinel origin
+  // makes any result that leaves this site fall back to the home page.
+  const base = "https://bds.invalid";
+  if (new URL(raw, base).origin !== base) return "/";
   return raw;
 }
 
