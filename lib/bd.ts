@@ -193,23 +193,36 @@ function serializeWrite<T>(repoPath: string, fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
-// The availability of the bd binary does not depend on a project folder, so it
-// is checked once per process.
-let availability: boolean | undefined;
+// The availability of the bd binary does not depend on a project folder, but it
+// can change while the server runs: a binary is installed, replaced or removed.
+// A short TTL lets readiness (and every project route) follow that without a
+// restart, while still keeping a burst of requests to one probe.
+const AVAILABILITY_TTL_MS = 5_000;
+let availability: { value: boolean; checkedAt: number } | undefined;
+let availabilityProbe: Promise<boolean> | undefined;
 
 export async function isBdAvailable(): Promise<boolean> {
-  if (availability !== undefined) return availability;
-  const env = parseEnv();
-  try {
-    await pExecFile(bdBin(), ["--version"], {
-      timeout: bdTimeoutMs(env),
-      killSignal: "SIGKILL",
-    });
-    availability = true;
-  } catch {
-    availability = false;
+  if (availability && Date.now() - availability.checkedAt < AVAILABILITY_TTL_MS) {
+    return availability.value;
   }
-  return availability;
+  if (availabilityProbe) return availabilityProbe;
+  availabilityProbe = (async () => {
+    const env = parseEnv();
+    let value = true;
+    try {
+      await pExecFile(bdBin(), ["--version"], {
+        timeout: bdTimeoutMs(env),
+        killSignal: "SIGKILL",
+      });
+    } catch {
+      value = false;
+    }
+    availability = { value, checkedAt: Date.now() };
+    return value;
+  })().finally(() => {
+    availabilityProbe = undefined;
+  });
+  return availabilityProbe;
 }
 
 let cachedVersion: string | null | undefined;
