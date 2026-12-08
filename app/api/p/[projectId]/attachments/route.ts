@@ -10,7 +10,42 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ projectId: string }> };
 
-const MAX_BYTES = 15 * 1024 * 1024; // 15 MB per image
+const MAX_BYTES = 10 * 1024 * 1024; // 10 MB per image
+
+// The request body carries multipart framing around the file, so the cap sits
+// just above the file limit. Checking it before parsing keeps a multi-GB body
+// out of memory; without a declared length, the stream is counted as it reads.
+const MAX_BODY_BYTES = MAX_BYTES + 1024 * 1024;
+
+/**
+ * Parse a multipart body, refusing one over the cap before buffering all of it.
+ * Returns null when the body is too large, so the caller answers 400.
+ */
+async function boundedFormData(req: Request): Promise<FormData | null> {
+  const declared = Number(req.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return null;
+  if (!req.body) return req.formData();
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const contentType = req.headers.get("content-type") ?? "";
+  return new Request(req.url, {
+    method: req.method,
+    headers: { "content-type": contentType },
+    body: Buffer.concat(chunks),
+  }).formData();
+}
 
 /**
  * A project's attachments dir under BDS_DATA_DIR, or a typed error. The root is
@@ -37,7 +72,21 @@ export async function POST(req: Request, { params }: Ctx) {
     const { projectId } = await params;
     const dir = attachmentsDir(projectId);
 
-    const form = await req.formData();
+    let form: FormData | null;
+    try {
+      form = await boundedFormData(req);
+    } catch {
+      // The proxy layer caps the body clone at 10 MB, so an oversized multipart
+      // upload reaches here truncated and fails to parse. That is bad input,
+      // not a server fault.
+      return ok({ error: "Could not read the upload", code: "invalid_input" }, 400);
+    }
+    if (!form) {
+      return ok(
+        { error: `Image is too large (max ${MAX_BYTES / (1024 * 1024)} MB)`, code: "invalid_input" },
+        400,
+      );
+    }
     const file = form.get("file");
     const beadIdRaw = String(form.get("beadId") || "").trim();
     if (!(file instanceof File)) {
@@ -77,7 +126,15 @@ export async function PUT(req: Request, { params }: Ctx) {
   try {
     const { projectId } = await params;
     const dir = attachmentsDir(projectId);
-    const body = (await req.json()) as { draftId?: string; beadId?: string };
+    // A JSON literal (`null`, a string) parses fine but has no fields. Treat it
+    // like malformed JSON: the caller sent a bad body, not a server fault.
+    const body = (await req.json().catch(() => null)) as {
+      draftId?: string;
+      beadId?: string;
+    } | null;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return ok({ error: "Expected a JSON object", code: "invalid_input" }, 400);
+    }
     const draftId = safeSegment(String(body.draftId || ""), "");
     const beadId = safeSegment(String(body.beadId || ""), "");
     if (!draftId || !beadId) {

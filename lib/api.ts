@@ -72,6 +72,13 @@ export function fail(err: unknown) {
       { error: err.message, code: err.code },
       { status: 500 },
     );
+  } else if (err instanceof SyntaxError) {
+    // `request.json()` throws a SyntaxError on malformed JSON. Every route that
+    // parses a body can receive one, so map it here rather than per route.
+    response = NextResponse.json(
+      { error: "Malformed JSON body", code: "invalid_input" },
+      { status: 400 },
+    );
   } else {
     // An unknown failure can carry internals (a DSN, file paths, bd output).
     // The log keeps the detail; the client gets only the generic message.

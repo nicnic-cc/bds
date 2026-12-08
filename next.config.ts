@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     agentUpgrade: "security",
+    // Next buffers requests for the proxy only up to 10 MB by default and
+    // truncates anything larger. The attachment route caps a 10 MB image plus
+    // framing at 11 MB and answers 400 itself, so let the body through intact.
+    proxyClientMaxBodySize: "12mb",
   },
   // Dev requests through a reverse proxy carry the public hostname. Without an
   // entry here, Next blocks the HMR socket and the page never hydrates. Set
