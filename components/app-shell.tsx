@@ -3,6 +3,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { type BeadType } from "@/lib/schema";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useBeads } from "@/hooks/use-beads";
 import { useBeadsStream } from "@/hooks/use-beads-stream";
 import { useLastView } from "@/hooks/use-last-view";
@@ -43,9 +44,14 @@ export function AppShell({ projectId }: { projectId: string }) {
   // with because the drawer's open state also depends on the bead being present
   // in `index` — react-query has no SSR prefetch here, so server and first
   // client render both see an empty index and render the drawer closed.
+  //
+  // The router's search params, not `window.location`: during a client-side
+  // push the router already holds the new URL, while `window.location` still
+  // carries the previous one until the commit, which left the drawer closed and
+  // the sync effect deleting the param.
+  const searchParams = useSearchParams();
   const [openStack, setOpenStack] = React.useState<string[]>(() => {
-    if (typeof window === "undefined") return [];
-    const seed = new URLSearchParams(window.location.search).get("bead");
+    const seed = searchParams.get("bead");
     return seed ? [seed] : [];
   });
   const rawOpenId = openStack.length ? openStack[openStack.length - 1] : null;
