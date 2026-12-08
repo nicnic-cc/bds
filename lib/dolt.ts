@@ -58,17 +58,35 @@ function queryTimeoutMs(env: RuntimeEnv): number {
  * caps only how long this process waits for the result. A stalled query can
  * still finish on the Dolt server. That is acceptable for a guard that stops a
  * hung Dolt connection from holding a request open forever.
+ *
+ * The connection is managed here, not by `pool.query`: the pool releases a
+ * connection only on the query's `end` event, and a timeout fires `onResult`
+ * without ever emitting `end`. Left to the pool, five timeouts check out every
+ * connection and the next `getConnection` waits forever. A timed-out connection
+ * is destroyed instead, so its slot returns immediately.
  */
 export async function queryRows(
   sql: string,
   params: unknown[] = [],
   env: RuntimeEnv = parseEnv(),
 ): Promise<Record<string, unknown>[]> {
-  const [rows] = await getDoltPool(env).query(
-    { sql, timeout: queryTimeoutMs(env) },
-    params,
-  );
-  return rows as Record<string, unknown>[];
+  const connection = await getDoltPool(env).getConnection();
+  let destroyed = false;
+  try {
+    const [rows] = await connection.query(
+      { sql, timeout: queryTimeoutMs(env) },
+      params,
+    );
+    return rows as Record<string, unknown>[];
+  } catch (err) {
+    if ((err as { code?: string }).code === "PROTOCOL_SEQUENCE_TIMEOUT") {
+      connection.destroy();
+      destroyed = true;
+    }
+    throw err;
+  } finally {
+    if (!destroyed) connection.release();
+  }
 }
 
 export async function listProjects(): Promise<Project[]> {
