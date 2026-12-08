@@ -346,7 +346,7 @@ export function EpicsView({
               </section>
             );
           })}
-          {epics.length === 0 && (
+          {allEpics.length === 0 && (
             <div className="rounded-[14px] border border-dashed border-border p-10 text-center text-[13px] text-[var(--text-3)]">
               No epics yet. Create one with type “epic”.
             </div>
