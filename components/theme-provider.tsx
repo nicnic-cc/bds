@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { usePathname } from "next/navigation";
+import { toast } from "sonner";
 import { DEFAULT_THEME_ID, getTheme, type ThemeDef, type ThemeMode } from "@/lib/themes";
 
 /**
@@ -106,15 +107,24 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Plain handlers (no manual memoization — React Compiler handles it, and the
   // provider updates from the external store). Notify this tab after saving;
   // the native storage event handles other tabs.
-  function setTheme(id: string) {
-    getStore()?.setItem(storageKey(projectId), getTheme(id).id);
+  //
+  // A blocked or full store throws from setItem, and the throw used to escape a
+  // click handler before it could close the command palette. Report the failed
+  // save and leave the current theme in place.
+  function saveTheme(id: string) {
+    try {
+      getStore()?.setItem(storageKey(projectId), getTheme(id).id);
+    } catch {
+      toast.error("Could not save the theme. Browser storage may be unavailable.");
+    }
     window.dispatchEvent(new Event(THEME_EVENT));
+  }
+  function setTheme(id: string) {
+    saveTheme(id);
   }
   // Quick Light<->Dark switch (T shortcut, command palette).
   function toggle() {
-    const next = getTheme(readThemeId(projectId)).mode === "dark" ? "light" : "dark";
-    getStore()?.setItem(storageKey(projectId), next);
-    window.dispatchEvent(new Event(THEME_EVENT));
+    saveTheme(getTheme(readThemeId(projectId)).mode === "dark" ? "light" : "dark");
   }
 
   const theme = getTheme(themeId);
