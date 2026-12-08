@@ -75,19 +75,32 @@ function descriptorContent(project: Project, env: RuntimeEnv): string {
   );
 }
 
-/** Write one descriptor. bd warns on every command when `.beads` is group or world readable. */
+/**
+ * bd warns on every command when `.beads` is group or world readable, so
+ * tighten these when the mount lets us. A mount that refuses chmod (SMB, FUSE)
+ * still accepts the writes, and the descriptor is cache, not user data.
+ */
+function tighten(file: string, mode: number): void {
+  try {
+    fs.chmodSync(file, mode);
+  } catch {
+    /* the mount owner controls its mode; writes still work */
+  }
+}
+
+/** Write one descriptor. */
 export function writeDescriptor(project: Project, env: RuntimeEnv): void {
   const dir = beadsDir(project.id, env);
   fs.mkdirSync(dir, { recursive: true });
-  fs.chmodSync(dir, 0o700);
+  tighten(dir, 0o700);
 
   const metadata = path.join(dir, "metadata.json");
   fs.writeFileSync(metadata, descriptorContent(project, env), { mode: 0o600 });
-  fs.chmodSync(metadata, 0o600);
+  tighten(metadata, 0o600);
 
   const port = path.join(dir, "dolt-server.port");
   fs.writeFileSync(port, String(env.dolt.port), { mode: 0o600 });
-  fs.chmodSync(port, 0o600);
+  tighten(port, 0o600);
 }
 
 /** Add descriptors for new projects and drop directories for projects that are gone. */

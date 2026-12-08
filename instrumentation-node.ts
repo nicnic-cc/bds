@@ -25,7 +25,9 @@ try {
   bootEnv = parseEnv();
 } catch (error) {
   if (error instanceof EnvError) {
-    log.fatal(`missing required environment variable ${error.variable}`);
+    // The message names the variable and says whether it is missing or holds a
+    // bad value, so a malformed port does not read as an absent one.
+    log.fatal(error.message);
     process.exit(1);
   }
   throw error;

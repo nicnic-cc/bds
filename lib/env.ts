@@ -48,8 +48,8 @@ export class EnvError extends Error {
   readonly code = "env_missing";
   readonly variable: string;
 
-  constructor(variable: string) {
-    super(`Missing required environment variable: ${variable}`);
+  constructor(variable: string, message?: string) {
+    super(message ?? `Missing required environment variable: ${variable}`);
     this.name = "EnvError";
     this.variable = variable;
   }
@@ -78,11 +78,27 @@ function commaList(value: string | undefined): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Absent keeps the default. Present but malformed fails boot, because silently
+ * connecting to 3307 hides a typo and targets the wrong server.
+ */
 function port(value: string | undefined): number {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 && parsed <= 65535
-    ? parsed
-    : DEFAULT_PORT;
+  const raw = value?.trim();
+  if (!raw) return DEFAULT_PORT;
+  if (!/^\d+$/.test(raw)) {
+    throw new EnvError(
+      "BDS_DOLT_PORT",
+      `Invalid BDS_DOLT_PORT: "${raw}" is not a port number (1-65535).`,
+    );
+  }
+  const parsed = Number(raw);
+  if (parsed < 1 || parsed > 65535) {
+    throw new EnvError(
+      "BDS_DOLT_PORT",
+      `Invalid BDS_DOLT_PORT: "${raw}" is outside 1-65535.`,
+    );
+  }
+  return parsed;
 }
 
 function enabled(value: string | undefined): boolean {
