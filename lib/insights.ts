@@ -105,21 +105,23 @@ export function computeInsights(
   }
   const hasEvents = closeEvents.length > 0 || firstInProgress.size > 0;
 
-  // Closes: from the events when present, else synthesized from bead.closed_at.
+  // Closes: event rows when the read covered them, else the bead's closed_at.
+  // The event read is capped by row count, so a long range can miss older
+  // closes; filling the gap per bead keeps every in-range close in the count.
   type Close = { bead: Bead; at: number; origin: Origin };
   const closes: Close[] = [];
-  if (closeEvents.length > 0) {
-    for (const ce of closeEvents) {
-      const bead = index.get(ce.issueId);
-      if (!bead) continue;
-      closes.push({ bead, at: ce.at, origin: originOf(ce.actor, humanAllowlist) });
-    }
-  } else {
-    for (const b of beads) {
-      const at = ms(b.closed_at);
-      if (at === null) continue;
-      closes.push({ bead: b, at, origin: originOf(b.assignee || b.created_by, humanAllowlist) });
-    }
+  const hasCloseEvent = new Set<string>();
+  for (const ce of closeEvents) {
+    const bead = index.get(ce.issueId);
+    if (!bead) continue;
+    closes.push({ bead, at: ce.at, origin: originOf(ce.actor, humanAllowlist) });
+    hasCloseEvent.add(ce.issueId);
+  }
+  for (const b of beads) {
+    if (hasCloseEvent.has(b.id)) continue;
+    const at = ms(b.closed_at);
+    if (at === null) continue;
+    closes.push({ bead: b, at, origin: originOf(b.assignee || b.created_by, humanAllowlist) });
   }
 
   // Throughput + closed counts.
