@@ -201,7 +201,9 @@ function CreateForm({
   ];
 
   function submit() {
-    if (!form.title.trim() || create.isPending) return;
+    // An upload still in flight would finish after the snapshot is sent, so its
+    // ref would be lost and its draft folder left behind. Wait for it.
+    if (!form.title.trim() || create.isPending || drop.uploading) return;
     create.mutate(
       {
         title: form.title.trim(),
@@ -486,7 +488,7 @@ function CreateForm({
         </button>
         <button
           onClick={submit}
-          disabled={!form.title.trim() || create.isPending}
+          disabled={!form.title.trim() || create.isPending || drop.uploading}
           className="flex h-[38px] items-center gap-[7px] rounded-[9px] px-4 text-[13px] font-semibold text-brand-ink disabled:opacity-50"
           style={{ background: "var(--brand)" }}
         >

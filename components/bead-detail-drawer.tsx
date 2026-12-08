@@ -320,7 +320,7 @@ function DrawerBody({
   };
   const cancelEdit = () => setEditing(false);
   const saveEdit = () => {
-    if (readOnly) return;
+    if (readOnly || drop.uploading) return;
     const t = titleDraft.trim();
     if (!t) return;
     update.mutate(
@@ -765,7 +765,7 @@ function DrawerBody({
                 </button>
                 <button
                   onClick={saveEdit}
-                  disabled={!titleDraft.trim() || update.isPending}
+                  disabled={!titleDraft.trim() || update.isPending || drop.uploading}
                   className="flex h-8 items-center gap-[6px] rounded-lg px-3 text-[12.5px] font-[550] text-brand-ink disabled:opacity-50"
                   style={{ background: "var(--brand)" }}
                 >

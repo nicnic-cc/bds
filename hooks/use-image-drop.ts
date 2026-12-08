@@ -52,7 +52,10 @@ export function useImageDrop({
         setUploads((n) => n + 1);
         try {
           const { ref, name } = await api.attachments.upload(projectId, beadId, f);
-          refs.push(`![${name}](${ref})`);
+          // Alt text is inline markdown: an unescaped `]` closes the alt early
+          // and the ref renders as plain text, so escape the delimiters.
+          const alt = name.replace(/[\\[\]]/g, "\\$&");
+          refs.push(`![${alt}](${ref})`);
         } catch (e) {
           toast.error((e as Error).message);
         } finally {
