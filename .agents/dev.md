@@ -5,7 +5,7 @@ Code style and repo rules are in [`AGENTS.md`](AGENTS.md).
 ## Requirements
 
 - Node.js: `package.json` `engines` (>=20). The container builds on Node 26.
-- `bd` 1.3.4 on `PATH` for the integration scripts.
+- `bd` 1.4.0 on `PATH` for the integration scripts.
 - Docker with the Compose plugin for the image and deployment checks.
 - A Dolt server with beads databases for the integration scripts.
 

@@ -2,7 +2,7 @@
 # bd uses embedded Dolt (CGO), so the prebuilt Linux binary is glibc-linked.
 # All stages share Node's Debian slim base for layer reuse and glibc compatibility.
 # Release filenames use Docker's TARGETARCH values (amd64/arm64) verbatim.
-ARG BD_VERSION=1.3.4
+ARG BD_VERSION=1.4.0
 ARG NODE_VERSION=26.4.0
 FROM node:${NODE_VERSION}-slim AS bd
 ARG BD_VERSION
