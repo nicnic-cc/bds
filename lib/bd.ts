@@ -32,11 +32,17 @@ function bdTimeoutMs(env: RuntimeEnv): number {
  * from the workspace descriptor, but the password, TLS switch and commit policy
  * come from the environment. `BD_DOLT_AUTO_COMMIT=on` makes each write commit,
  * which the change feed and Dolt history both depend on.
+ *
+ * bd 1.4.0 only sends credentials when a private source confirms the
+ * descriptor's host. The descriptor alone is not enough, so every call carries
+ * `BEADS_DOLT_SERVER_HOST` (and the port, which the descriptor omits).
  */
 function bdEnv(env: RuntimeEnv, actor?: string): NodeJS.ProcessEnv {
   const next: NodeJS.ProcessEnv = {
     ...process.env,
     BEADS_DOLT_PASSWORD: env.dolt.password,
+    BEADS_DOLT_SERVER_HOST: env.dolt.host,
+    BEADS_DOLT_SERVER_PORT: String(env.dolt.port),
     BD_JSON_ENVELOPE: "1",
     BD_DOLT_AUTO_COMMIT: "on",
   };

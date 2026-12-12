@@ -22,6 +22,11 @@ per project under `BDS_DATA_DIR/workspaces/` and runs `bd` there with the
 server connection environment. It deletes and rebuilds the descriptors at every
 boot. See [`lib/workspace.ts`](../lib/workspace.ts).
 
+bd 1.4.0 only sends the Dolt password when a private source confirms the host
+in the descriptor. The descriptor alone is not enough. Every `bd` call therefore
+sets `BEADS_DOLT_SERVER_HOST` and `BEADS_DOLT_SERVER_PORT`. Without them, reads
+fail with "no private source has confirmed" wherever bd has no local config file.
+
 The app sets `BD_DOLT_AUTO_COMMIT=on` on every `bd` call. The change feed and
 Dolt history depend on committed writes.
 
