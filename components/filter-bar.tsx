@@ -183,9 +183,27 @@ export function FilterSearch({
               if (e.key === "Escape") onOpenChange(false);
             }}
             placeholder="Search beads…  (/)"
-            className="w-full min-w-0 border-none bg-transparent pr-7 text-[16px] text-[var(--text)] outline-none md:text-[13px]"
+            className={`w-full min-w-0 border-none bg-transparent text-[16px] text-[var(--text)] outline-none md:text-[13px] ${
+              filled ? "pr-[60px] md:pr-7" : "pr-7"
+            }`}
           />
         </label>
+        {/* Outside the <label>: a button inside one breaks its content model.
+            The round shape tells it apart from the phone's close button. */}
+        {filled && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            title="Clear search"
+            onClick={() => {
+              onChange("");
+              inputRef.current?.focus();
+            }}
+            className="absolute right-9 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--surface-3)] text-[var(--text-2)] hover:text-[var(--text)] md:right-2"
+          >
+            <Icon name="x" size={11} />
+          </button>
+        )}
         <button
           type="button"
           aria-label="Close search"
