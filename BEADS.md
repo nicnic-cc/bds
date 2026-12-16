@@ -41,5 +41,6 @@ Git commits still work normally. This section is only about bead and Dolt data.
 
 - Every change to the app, however small, starts as a bead. Doc-only and bead-housekeeping commits are exempt.
 - Track multi-session work under an epic with `--parent <epic>`. The prefix is `bds`.
-- Never run `bd init`. The one exception is `.research/screenshots/seed.mjs`, which creates a throwaway embedded database under the system temp dir.
+- Never run `bd init` by hand. Only the scripts that build throwaway data run it: `scripts/seed-demo.mjs`, `.research/self-host-fixture.sh` and `.research/screenshots/seed.mjs`.
 - A passing check does not finish an app bead. After building, report and stop. The user tries it in the running app. Commit and close only on their OK.
+- An app bead's acceptance names the data its live try needs. The agent seeds that data on the fixture before asking for the try. The try request names the project and bead to open.

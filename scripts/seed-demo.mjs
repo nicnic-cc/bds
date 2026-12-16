@@ -172,6 +172,10 @@ async function main() {
     GIT_CONFIG_GLOBAL: gitConfig,
     BEADS_ACTOR: "seed",
     BEADS_DOLT_PASSWORD: password,
+    // bd 1.4.0 writes --server-port at init, then dials 3307 on the next call
+    // anyway. The env var outranks every other port source.
+    BEADS_DOLT_SERVER_HOST: host,
+    BEADS_DOLT_SERVER_PORT: String(port),
   };
 
   try {

@@ -48,4 +48,6 @@ Serve on port 3000, bound to all interfaces, so the phone can reach it:
 npm run build && npm start -- -H 0.0.0.0 -p 3000
 ```
 
-The phone loads the host's LAN address. Port 3000 is fixed because an installed PWA keeps the origin it was installed from. Phone-specific CSS rules are in `notes/ios-safe-areas.md`.
+The phone loads the host's LAN address. If the phone reaches the app through an HTTPS proxy hostname instead, add `BDS_ALLOWED_HOSTS=<that hostname>` to the start command. Without it bds refuses the request, because it answers only localhost and IP addresses by default.
+
+Port 3000 is fixed because an installed PWA keeps the origin it was installed from. Phone-specific CSS rules are in `notes/ios-safe-areas.md`.
