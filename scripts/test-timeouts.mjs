@@ -5,6 +5,8 @@
 //      about a second.
 //   2. Dolt: a TCP listener that accepts and never answers makes discovery fail
 //      with a bounded 503 dolt_unavailable instead of hanging.
+//   3. bd errors: the fake bd fails with bd's JSON error envelope on stdout,
+//      then on stderr, and the client gets bd's message and code both times.
 //
 // Run after `npm run build`, with the Dolt fixture from
 // `.research/self-host-fixture.sh` (part 1 needs it). Override the fixture with
@@ -57,6 +59,12 @@ const args = process.argv.slice(2);
 if (args.includes("--version")) {
   process.stdout.write("bd 0.0.0-fake\\n");
   process.exit(0);
+}
+// bd 1.4.0 writes a --json error to stdout or stderr, by command, in this envelope.
+const stream = process.env.FAKE_BD_ERROR;
+if (stream === "stdout" || stream === "stderr") {
+  process[stream].write(JSON.stringify({ schema_version: 1, data: { error: "fake bd failure", code: "fake_code" } }) + "\\n");
+  process.exit(1);
 }
 // Far longer than any timeout under test: the app must kill this process.
 setTimeout(() => {}, 60000);
@@ -243,10 +251,30 @@ async function checkDoltTimeout() {
   }
 }
 
+async function checkBdErrors() {
+  for (const stream of ["stdout", "stderr"]) {
+    const app = await startApp({ FAKE_BD_ERROR: stream });
+    try {
+      await waitForServer(app, "/api/projects");
+      const res = await fetchWithin(`${app.base}/api/p/alpha/beads`, BD_REQUEST_BOUND_MS, "a failing bd call");
+      const body = await res.json();
+      assert.equal(body.error, "fake bd failure", `bd error on ${stream}: got ${JSON.stringify(body)}`);
+      assert.equal(body.code, "fake_code", `bd error on ${stream}: got ${JSON.stringify(body)}`);
+      console.log(`PASS bd error on ${stream}: the client got bd's message and code`);
+    } catch (error) {
+      console.error(app.log.slice(-3000));
+      throw error;
+    } finally {
+      await stopApp(app);
+    }
+  }
+}
+
 try {
   await checkBdTimeout();
   await checkDoltTimeout();
-  console.log("PASS timeouts: bd calls and Dolt queries are bounded");
+  await checkBdErrors();
+  console.log("PASS timeouts: bd calls and Dolt queries are bounded, and bd errors reach the client");
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });
 }

@@ -106,6 +106,7 @@ async function runBdRaw(
     return stdout;
   } catch (err: unknown) {
     const e = err as {
+      stdout?: string;
       stderr?: string;
       message?: string;
       killed?: boolean;
@@ -118,14 +119,12 @@ async function runBdRaw(
         "bd_timeout",
       );
     }
-    // bd emits a JSON error object to stderr with a `code` when --json is active.
+    // With --json, bd writes its error to stdout or stderr depending on the
+    // command, inside the BD_JSON_ENVELOPE wrapper. Missing either one left
+    // the user with a bare "Command failed".
     const stderr = (e.stderr || "").trim();
-    try {
-      const parsed = JSON.parse(stderr) as { error?: string; code?: string };
-      if (parsed.error) throw new BdError(parsed.error, parsed.code);
-    } catch (parseErr) {
-      if (parseErr instanceof BdError) throw parseErr;
-    }
+    const jsonError = bdJsonError(stderr) ?? bdJsonError(e.stdout || "");
+    if (jsonError) throw new BdError(jsonError.error, jsonError.code);
     // bd emits the pending-migration block as PLAIN-TEXT stderr, not the JSON
     // envelope, so it would otherwise fall through uncoded and dump ~200 words
     // of raw text into a toast. Tag it here so the UI keys off a stable code
@@ -135,6 +134,18 @@ async function runBdRaw(
     }
     throw new BdError(stderr || e.message || "bd command failed");
   }
+}
+
+function bdJsonError(text: string): { error: string; code?: string } | null {
+  try {
+    const parsed = unwrapEnvelope(JSON.parse(text.trim())) as { error?: unknown; code?: unknown } | null;
+    if (parsed && typeof parsed.error === "string" && parsed.error) {
+      return { error: parsed.error, code: typeof parsed.code === "string" ? parsed.code : undefined };
+    }
+  } catch {
+    // Not JSON: plain-text stderr, handled below.
+  }
+  return null;
 }
 
 async function runBdJson<T = unknown>(
