@@ -55,6 +55,13 @@ export function DescriptionContent({
         />
       );
     },
+    // A table is as wide as its content, so on a phone a wide one would push
+    // the whole page sideways. The wrapper scrolls instead.
+    table: ({ children }) => (
+      <div className="bd-md-table-scroll">
+        <table>{children}</table>
+      </div>
+    ),
     input: ({ type, checked }) => {
       if (type !== "checkbox") return null;
       const idx = counter.i++;
