@@ -9,6 +9,8 @@ Code style and repo rules are in [`AGENTS.md`](AGENTS.md).
 - Docker with the Compose plugin for the image and deployment checks.
 - A Dolt server with beads databases for the integration scripts.
 
+If you bump `BD_VERSION` in the `Dockerfile`, check the new bd's minimum Dolt version against the `dolt` tag in `compose.yaml`. bd refuses an older server, and it has no override. If the tag stays too old, every Compose install breaks.
+
 ## Checks before committing
 
 ```bash

@@ -231,6 +231,23 @@ rebuilds the descriptors on boot, so a restored `workspaces/` is not needed.
 With an external Dolt server, back up its data directory or database dumps on
 that host instead of the `dolt-data` volume.
 
+## Upgrade the bundled Dolt
+
+A newer `bd` in the bds image can refuse an older Dolt server. So a bds release
+can raise the `dolt` image tag in `compose.yaml`.
+
+A Dolt upgrade rewrites the store, and you cannot undo it. Before you pull the
+new image, take the volume backup from Backups above:
+
+```bash
+docker compose pull dolt
+docker compose up -d
+```
+
+If a project then says that its beads database needs a one-time upgrade, `bd`
+must migrate that database. To roll back, restore the backup and go back to the
+old image tag.
+
 ## Install as an app (PWA)
 
 `bds` ships a web app manifest and 192 and 512 pixel icons, so a browser can
