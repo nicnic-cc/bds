@@ -32,7 +32,7 @@ There is no CI.
 
 ### Beads
 
-Work is tracked with `bd` in a local, Dolt-backed database. Load the `beads` skill, then read `BEADS.md` for this repo's rules.
+Work is tracked with `bd` in a local, Dolt-backed database. Load the `beads` skill first.
 
 ### Setup and releases
 
@@ -42,5 +42,5 @@ Work is tracked with `bd` in a local, Dolt-backed database. Load the `beads` ski
 
 - bds is a full fork of [Bead Me Up Scotty](https://github.com/brendan-appstart/bead-me-up-scotty), rebuilt around self-hosted Dolt. Nothing is taken from the source project: no rebases, merges or patch imports.
 - Keep fork changes in new files where possible.
-- Multi-session work is tracked with beads (`bd`, prefix `bds`). Load the `beads` skill, then read `BEADS.md`. Never run `bd init`.
+- Multi-session work is tracked with beads (`bd`, prefix `bds`). Load the `beads` skill first. Never run `bd init`.
 - Never put a bead id in a commit subject or body. The bead, its results comment and the pull request carry the link.
