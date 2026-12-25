@@ -1,6 +1,7 @@
 // Proves R4: config and attachments live under BDS_DATA_DIR and survive a
 // restart (which also rebuilds the generated workspaces). Run after
 // `npm run build`, with the Dolt fixture from `.research/self-host-fixture.sh`:
+//   node scripts/test-data-dir.mjs              # both modes
 //   node scripts/test-data-dir.mjs attachment   # R4/S1: an image still loads
 //   node scripts/test-data-dir.mjs settings     # R4/S2: the actor is still set
 // Override the fixture with BDS_TEST_DOLT_HOST, BDS_TEST_DOLT_PORT,
@@ -18,8 +19,8 @@ const nextBin = path.join(repo, "node_modules", "next", "dist", "bin", "next");
 
 const mode = process.argv[2] ?? "";
 assert.ok(
-  mode === "attachment" || mode === "settings",
-  `Use "attachment" or "settings", not "${mode}"`,
+  ["", "attachment", "settings"].includes(mode),
+  `Use "attachment", "settings" or no mode, not "${mode}"`,
 );
 
 const fixture = {
@@ -221,8 +222,8 @@ async function settings() {
 }
 
 try {
-  if (mode === "attachment") await attachment();
-  else await settings();
+  if (mode !== "settings") await attachment();
+  if (mode !== "attachment") await settings();
 } finally {
   for (const server of running) {
     if (server.child.exitCode === null) server.child.kill("SIGKILL");
