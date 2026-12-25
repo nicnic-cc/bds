@@ -82,6 +82,14 @@ Run the same two `CREATE USER` and `GRANT` statements against your Dolt server
 with its own client. The app user needs access to every beads database and the
 right to write to them.
 
+The bundled Compose Dolt runs with usage metrics off. Your own server sends them
+until you turn them off. Run this as the user that runs the server, then restart
+it:
+
+```bash
+dolt config --global --add metrics.disabled true
+```
+
 Set these variables for the `bds` container:
 
 ```yaml

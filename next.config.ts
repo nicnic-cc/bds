@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 import { execSync } from "node:child_process";
 
+// No telemetry from this project, on any machine. Next creates its telemetry
+// client after it loads this file, so `dev` and `build` both see the switch.
+process.env.NEXT_TELEMETRY_DISABLED = "1";
+
 // Build metadata baked in at build time. BUILD_SHA = 7-char short hash. CI can
 // override via the BUILD_SHA env var; it falls back to empty (the badge then
 // hides) when git is unavailable.

@@ -68,10 +68,24 @@ services:
   dolt:
     image: dolthub/dolt:2.8.0
     restart: unless-stopped
+    # Dolt sends usage data unless its own config says not to, and no
+    # environment variable stops its daily heartbeat. The variable below only
+    # covers the `dolt config` calls that run before the config is in place.
+    entrypoint:
+      - tini
+      - --
+      - sh
+      - -c
+      - >-
+        dolt config --global --add metrics.disabled true &&
+        dolt config --global --add versioncheck.disabled true &&
+        exec dolt "$$@"
+      - dolt
     # The healthcheck logs in as the app user, so it also proves the two-step
     # grant worked. A fresh image ships only a local root account.
     environment:
       DOLT_PASSWORD: ${DOLT_PASSWORD}
+      DOLT_DISABLE_EVENT_FLUSH: "true"
     command:
       - sql-server
       - --host=0.0.0.0
