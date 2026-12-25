@@ -2,7 +2,7 @@
 # bd uses embedded Dolt (CGO), so the prebuilt Linux binary is glibc-linked.
 # All stages share Node's Debian slim base for layer reuse and glibc compatibility.
 # Release filenames use Docker's TARGETARCH values (amd64/arm64) verbatim.
-ARG BD_VERSION=1.4.0
+ARG BD_VERSION=1.4.2
 ARG NODE_VERSION=26.4.0
 FROM node:${NODE_VERSION}-slim AS bd
 ARG BD_VERSION
@@ -50,6 +50,9 @@ ENV XDG_CONFIG_HOME=/home/nextjs/.config
 # The app writes config, attachments and generated workspace descriptors here.
 # Compose mounts a named volume at this path.
 ENV BDS_DATA_DIR=/data
+# bd sends anonymous usage metrics unless told not to, and this image makes no
+# outbound call it does not need.
+ENV BD_DISABLE_METRICS=1
 
 # Run as a non-root user and give bd a real home/config dir. Compose starts the
 # image as `nextjs`, so home and data stay owned by it. A bind-mounted /data

@@ -208,7 +208,7 @@ async function checkBd() {
   try {
     await exec("bd", ["version"]);
   } catch {
-    fail("bd is not on PATH. Install it first; the image ships 1.4.0.");
+    fail("bd is not on PATH. Install it first, at the Dockerfile's BD_VERSION.");
   }
 }
 

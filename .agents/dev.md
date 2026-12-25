@@ -1,11 +1,11 @@
 # Development
 
-Code style and repo rules are in [`AGENTS.md`](AGENTS.md).
+Code style and repo rules are in [`AGENTS.md`](../AGENTS.md).
 
 ## Requirements
 
 - Node.js: `package.json` `engines` (>=20). The container builds on Node 26.
-- `bd` 1.4.0 on `PATH` for the integration scripts.
+- `bd` on `PATH` for the integration scripts, at the `Dockerfile`'s `BD_VERSION`.
 - Docker with the Compose plugin for the image and deployment checks.
 - A Dolt server with beads databases for the integration scripts.
 
@@ -29,6 +29,8 @@ docker compose build
 ## Integration scripts
 
 The `scripts/test-*.mjs` scripts spawn their own app against a Dolt fixture. Point them at it with `BDS_TEST_DOLT_HOST`, `BDS_TEST_DOLT_PORT`, `BDS_TEST_DOLT_USER` and `BDS_TEST_DOLT_PASSWORD`.
+
+Unset `BEADS_DOLT_SERVER_USER` first. It overrides the fixture's user, and `bd` then fails with `Access denied`.
 
 For screenshots, `scripts/seed-demo.mjs` fills a throwaway Dolt server with
 eight weeks of invented history. It reads `BDS_TEST_DOLT_*`, and `--force`
