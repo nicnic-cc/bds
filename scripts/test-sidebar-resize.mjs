@@ -31,6 +31,9 @@ try {
     }),
   );
   await page.route('**/api/p/demo/activity', (route) => route.fulfill({ json: { items: [] } }));
+  await page.route('**/api/p/demo/order', (route) => route.fulfill({ json: { orders: {} } }));
+  // 204 ends the EventSource quietly. An aborted request would log a console error.
+  await page.route('**/api/p/demo/beads/stream', (route) => route.fulfill({ status: 204 }));
   await page.goto(`${base}/p/demo`);
   await handle.waitFor();
   assert.equal(await width(), 228, 'default width');
