@@ -59,9 +59,10 @@ try {
 
   const card = (id) => page.locator(`[data-keyboard-bead-id="${id}"]`);
   const column = (name) => page.getByText(name, { exact: true }).locator("xpath=ancestor::section[1]");
-  // The drop zone is the rounded wrapper that carries the highlight around a column's cards.
+  const cardList = (name) => column(name).locator("[data-column-id]");
+  // The highlight sits on the wrapper around a column's card list.
   const zoneHighlighted = (name) =>
-    column(name).locator("article").first().locator("xpath=../..").evaluate((zone) => getComputedStyle(zone).outlineStyle === "dashed");
+    cardList(name).locator("xpath=..").evaluate((zone) => getComputedStyle(zone).outlineStyle === "dashed");
   const center = async (locator) => {
     const box = await locator.boundingBox();
     assert.ok(box, "drag targets must be visible");
@@ -102,8 +103,8 @@ try {
   const statusWrite = page.waitForResponse((response) => response.url().endsWith("/beads/mover/status") && response.request().method() === "POST");
   await page.mouse.up();
   await statusWrite;
-  assert.deepEqual(writes.map((write) => write.kind), ["status"], "dropping on another column's card writes status only");
-  assert.equal(writes.at(-1).body.status, "in_progress");
+  assert.deepEqual(writes.map((write) => write.kind).sort(), ["order", "status"], "dropping on another column's card writes the position and the status");
+  assert.equal(writes.find((write) => write.kind === "status").body.status, "in_progress");
   await card("mover").locator("xpath=ancestor::section[1]").getByText("In Progress", { exact: true }).waitFor();
   assert.equal(await zoneHighlighted("In Progress"), false, "the highlight clears after a drop");
 
@@ -122,15 +123,15 @@ try {
   // column has cards closer to the dragged card's corners.
   const emptySpaceWrites = writes.length;
   await pickUp("ready-peer");
-  const zone = await column("In Progress").locator("article").first().locator("xpath=..").boundingBox();
+  const zone = await cardList("In Progress").boundingBox();
   await page.mouse.move(zone.x + zone.width / 2, zone.y + zone.height - 30, { steps: 12 });
   await page.waitForTimeout(150);
   assert.equal(await zoneHighlighted("In Progress"), true, "empty space low in another column is highlighted as the drop target");
   const emptySpaceStatus = page.waitForResponse((response) => response.url().endsWith("/beads/ready-peer/status") && response.request().method() === "POST");
   await page.mouse.up();
   await emptySpaceStatus;
-  assert.deepEqual(writes.slice(emptySpaceWrites).map((write) => write.kind), ["status"], "dropping into another column's empty space writes status only");
-  assert.equal(writes.at(-1).body.status, "in_progress");
+  assert.deepEqual(writes.slice(emptySpaceWrites).map((write) => write.kind).sort(), ["order", "status"], "dropping into another column's empty space writes the position and the status");
+  assert.equal(writes.slice(emptySpaceWrites).find((write) => write.kind === "status").body.status, "in_progress");
 
   // Dependency-blocked open beads cannot become Ready through a no-op status write.
   beads.push({ ...bead("blocked-open", "open"), dependencies: [{ depends_on_id: "filler-1", type: "blocks" }] });
