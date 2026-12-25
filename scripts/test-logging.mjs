@@ -139,7 +139,7 @@ async function checkMissingEnv() {
     assert.equal(code, 1, `a missing BDS_DOLT_HOST must exit 1, not ${code}`);
     assert.match(
       app.stderr,
-      /\[bds\] error missing required environment variable BDS_DOLT_HOST/,
+      /\[bds\] error Missing required environment variable: BDS_DOLT_HOST/,
       `stderr names the missing variable:\n${app.stderr.slice(-2000)}`,
     );
     console.log("PASS logging env: a missing variable is named and exits 1");
