@@ -34,9 +34,9 @@ There is no CI.
 
 Work is tracked with `bd` in a local, Dolt-backed database. Load the `beads` skill first.
 
-### Setup and releases
+### Setup
 
-`.agents/dev.md` covers setup and checks. `.agents/releasing.md` covers releases and their decisions. Why-notes: `.agents/notes/`.
+`.agents/dev.md` covers setup and checks. Why-notes: `.agents/notes/`.
 
 ## Fork rules
 

@@ -1,6 +1,5 @@
 # Publishes the Docker image when a release is published. A push to main does
-# nothing, and the image is built from the tagged commit. The release steps are
-# in .agents/releasing.md.
+# nothing, and the image is built from the tagged commit.
 name: release
 
 on:
